@@ -119,3 +119,36 @@ and occurrence data are projected from retained evidence. The rehearsal produces
 private evidence of the run and carries no qualification credit for the existing
 Friday records or any public release.
 
+## Qualify report batches
+
+Plan context-closed packets from independently reviewed source boundaries. Use
+`scripts/translation_batch_plan_v1.py` to group whole report occurrences with
+their chains and all governing headings or dependent context. Inventory each
+owned source occurrence once. Repeated title and heading context is work the
+operator and workers still perform.
+
+Size the full stage envelopes before admitting a partition. Include the Arabic,
+prior-stage outputs, located witness blocks, approved name occurrences and
+graph audit data. Use a pressure case with additional findings and longer
+decisions. Keep headroom under the verified UTF-8 transport and output bounds.
+The additive input-capacity runner requires exact host-recorded input exposure
+and output submission. Bind the runner and adopter to the reviewed profile.
+
+Show each worker the exact output keys, allowed values and ordered inventories
+checked at admission. Give comparison the actual finding categories and the
+qualified reference location for each unit. Keep comparison evidence out of the
+blind draft and Arabic critique. Check exact registered English name literals,
+including case, at adjudication before the names stage verifies occurrence
+mapping. A reviewed source note must bind its exact Arabic span and state how
+the span is treated in English. Preserve complete Arabic coverage, including
+any retained nonlinguistic markers that the policy excludes from final English.
+
+Keep the final independent Arabic and ordered-isnad checks and all required
+uncertainty disclosures. In the matched private rehearsal, the singleton arm
+and a two-report packet followed by a singleton completed under the same
+qualified protocol. The full three-report packet held at witness admission.
+The retained results support qualifying a partition by measured size and
+observed reliability for its own scope. Reassess when source or evidence density
+changes. Keep the failed attempt, exact timings, usage and all captures private.
+Machine completion remains human-unreviewed.
+

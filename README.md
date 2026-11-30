@@ -34,6 +34,8 @@ Set operator and worker models and reasoning explicitly. Launch every stage in
 a fresh context and resume in the same observed operator session after checking
 accepted evidence. Escalate only for a specific requirement or observed failure,
 using a method approved by the configured profile.
+Use [qualified report batching](docs/translation/operating-translation-runs.md#qualify-report-batches)
+for reviewed cohorts with complete governing context and measured stage headroom.
 
 Commercial use is the owner's intended use, with explicitly accepted residual
 rights uncertainty; it is not a representation that OpenITI granted commercial
