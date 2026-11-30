@@ -24,3 +24,20 @@ tests/test_review_context_codec_v1.py -text
 # Preserve exact reviewed execution bytes across checkouts.
 scripts/translation_run_host_v1.py -text
 tests/test_bukhari_translation_trial_v1.py -text
+
+# Preserve reviewed batch-study code and test bytes across checkouts.
+scripts/bukhari_translation_batch_fallback_v4.py -text
+scripts/bukhari_translation_batch_study_v1.py -text
+scripts/bukhari_translation_batch_study_v2.py -text
+scripts/bukhari_translation_batch_study_v3.py -text
+scripts/bukhari_translation_batch_study_v4.py -text
+scripts/translation_batch_plan_v1.py -text
+scripts/translation_output_contract_v1.py -text
+scripts/translation_run_input_capacity_v1.py -text
+tests/test_bukhari_translation_batch_fallback_v4.py -text
+tests/test_bukhari_translation_batch_study_v1.py -text
+tests/test_bukhari_translation_batch_study_v2.py -text
+tests/test_bukhari_translation_batch_study_v3.py -text
+tests/test_bukhari_translation_batch_study_v4.py -text
+tests/test_translation_batch_plan_v1.py -text
+tests/test_translation_run_input_capacity_v1.py -text
