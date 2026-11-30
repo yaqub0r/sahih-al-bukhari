@@ -27,6 +27,14 @@ when a reasonable check finds no applicable explicit restriction, proceed on
 the recorded basis "permission unconfirmed; owner accepts risk." Source
 reliability and accuracy requirements still apply.
 
+Use the [bounded translation runner](docs/translation/operating-translation-runs.md)
+by default for new scopes once the adopter and profile qualify it. Choose the
+least demanding qualified method, with Sol for routine operation where approved.
+Set operator and worker models and reasoning explicitly. Launch every stage in
+a fresh context and resume in the same observed operator session after checking
+accepted evidence. Escalate only for a specific requirement or observed failure,
+using a method approved by the configured profile.
+
 Commercial use is the owner's intended use, with explicitly accepted residual
 rights uncertainty; it is not a representation that OpenITI granted commercial
 permission. The source decision distinguishes medieval text from modern editorial
