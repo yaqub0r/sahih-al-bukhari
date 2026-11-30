@@ -11,6 +11,11 @@ The original English and structure use CC BY 4.0; this does not grant rights in
 third-party material or claim commercial permission from OpenITI. Text-only
 verification and unresolved source ambiguities must remain disclosed.
 
+The exact Arabic retains five literal transcription marks and one standalone
+closing parenthesis. These are disclosed source residue, not added narrative.
+The final basmala has uncertain attachment and must remain separately disclosed;
+modern editorial and corpus annotation prose remains excluded.
+
 The separate Friday contract preserves every one of the 1,471 published
 predecessor records by canonical digest, including typed continuation structures.
 New records require authentic independent translation and full-isnad evidence,

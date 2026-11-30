@@ -3,3 +3,20 @@
 *.jpg binary
 *.jpeg binary
 *.pdf binary
+
+# Preserve exact bytes already bound into reviewed Friday workflow evidence.
+# -text disables line-ending conversion; these remain readable text diffs.
+scripts/friday_audit_jobs_v11.py -text
+scripts/friday_bilingual_audit_v11.py -text
+scripts/friday_public_projection_v1.py -text
+scripts/friday_release_v2.py -text
+scripts/isnad_review_wire_v2.py -text
+scripts/review_capture_compat_v3.py -text
+scripts/review_context_codec_v1.py -text
+scripts/review_graph_codec_v1.py -text
+scripts/review_host_v3.py -text
+scripts/review_integrity_scope_v1.py -text
+scripts/review_integrity_scope_v2.py -text
+scripts/review_job_v3.py -text
+tests/test_friday_public_projection.py -text
+tests/test_review_context_codec_v1.py -text

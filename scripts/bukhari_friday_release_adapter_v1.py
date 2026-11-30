@@ -12,7 +12,7 @@ POLICY='release/friday-source-admission-v1.json'
 PREVIOUS='release/proposals/bukhari-through-prayer-working-2.json'
 FULL='release/collection-source-admission.json'
 REGISTRY='release/friday-projections-v1.json'
-ARABIC_BASIS='The underlying classical Arabic passages are the distribution subject, with modern introductions, footnotes, editorial discussion, indices and corpus annotations excluded. The owner authorized external distribution of this cumulative 1–1579 source-unit prefix through Friday Prayer and accepted disclosed residual editorial/database risks. All records remain human-unreviewed. No commercial grant from OpenITI is claimed.'
+ARABIC_BASIS='The underlying classical Arabic passages are the distribution subject, with modern introductions, footnotes, editorial discussion, indices and corpus annotation prose excluded. Minimal nonlinguistic transcription furniture may remain in the exact Arabic and is disclosed as source residue; it is not added to the translated narrative. The owner authorized external distribution of this cumulative 1–1579 source-unit prefix through Friday Prayer and accepted disclosed residual editorial/database risks. All records remain human-unreviewed. No commercial grant from OpenITI is claimed.'
 FIELDS='version authoritySha256 inventorySha256 sourceArtifactSha256 sourceRevision previousProposalSha256 previousReleaseId sourceAuthorityId fullAdmissionSha256 targetReleaseId totalUnits throughSourceDivision sourceDivisions sourceUnits previousRecordDigests title scope rightsDecisionId'
 
 
