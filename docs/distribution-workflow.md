@@ -193,3 +193,25 @@ Use the authenticated private admission wrapper and internal
 layer. See [the supplement contract](contextual-isnad-supplements.md) and
 [the names contract](name-alignment-supplements-v2.md). Existing bound engines,
 published predecessor records and prefix authority pins remain unchanged.
+
+## Current Friday composite admission
+
+Friday's current English revision and corrected graph use the explicitly versioned
+[`friday_release_v5.prepare`](../scripts/friday_release_v5.py) private API and
+[composite companion decision](decisions/friday-current-composite-release-v1.md).
+The [held-component successor](decisions/friday-held-bilingual-reuse-v1.md) keeps
+original HOLD reports and captures intact, independently scopes their global
+holds, and qualifies only exact unchanged passed components for reuse. Changed
+source provenance, fresh complete affected bilingual reviews and final independent
+closure remain separate authenticated evidence. The uncommitted failed batch
+has no reusable completion credit. The producer
+authenticates the complete current bilingual admission request before producing
+any companion or public proposal; the historical producer and captures stay
+unchanged. Use the [current bilingual audit](decisions/friday-current-bilingual-audit-v11.md)
+and reviewed [unchanged upstream evidence reuse](decisions/friday-integrity-scope-v5.md)
+for exact unchanged evidence reuse. The [explicit execution plan](decisions/friday-explicit-execution-plan-v1.md)
+separates inherited ownership from actual fresh work and binds the complete
+marked payload sizes. Synthetic or engineering passes alone do not
+complete the semantic audit. The existing Friday schema, public registration,
+explicit approval, normal merge and protected exact-commit publication gates
+remain mandatory.
