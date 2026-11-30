@@ -20,3 +20,7 @@ scripts/review_integrity_scope_v2.py -text
 scripts/review_job_v3.py -text
 tests/test_friday_public_projection.py -text
 tests/test_review_context_codec_v1.py -text
+
+# Preserve exact reviewed execution bytes across checkouts.
+scripts/translation_run_host_v1.py -text
+tests/test_bukhari_translation_trial_v1.py -text
