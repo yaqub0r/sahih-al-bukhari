@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sahih-al-bukhari:translation-record:1",
+  "title": "Public Bukhari bilingual translation record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceUnitId",
+    "sourceOrdinal",
+    "bookSection",
+    "printedHadithNumber",
+    "kind",
+    "arabic",
+    "english",
+    "arabicSha256",
+    "humanReview",
+    "machineState",
+    "uncertainties"
+  ],
+  "properties": {
+    "sourceUnitId": {
+      "type": "string",
+      "pattern": "^bukhari-l[0-9]{6}$"
+    },
+    "sourceOrdinal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bookSection": {
+      "type": "string",
+      "pattern": "^(opening|faith|source-division-[0-9]{3})$"
+    },
+    "printedHadithNumber": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "heading",
+        "chain",
+        "report",
+        "comment",
+        "poetry",
+        "entry"
+      ]
+    },
+    "arabic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "english": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arabicSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "humanReview": {
+      "type": "string",
+      "enum": [
+        "unreviewed"
+      ]
+    },
+    "machineState": {
+      "type": "string",
+      "enum": [
+        "agent_complete"
+      ]
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "category",
+          "summary"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "source",
+              "translation",
+              "structure"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

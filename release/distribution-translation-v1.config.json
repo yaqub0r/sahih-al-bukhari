@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "bookId": "sahih-al-bukhari",
+  "repository": "yaqub0r/sahih-al-bukhari",
+  "contractId": "sahih-al-bukhari-translation-distribution-1",
+  "recordSchema": "contracts/distribution-translation-v1/translation-record.schema.json",
+  "adapter": "scripts/bukhari_translation_release_v1.py",
+  "publicationEnabled": false,
+  "exampleOnly": false,
+  "approverIds": [
+    "bukhari-owner-reviewer"
+  ]
+}

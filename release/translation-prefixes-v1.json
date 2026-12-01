@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "scopes": {
+    "bukhari-through-two-eids-working-5": {
+      "title": "Sahih al-Bukhari through The Two Eids",
+      "scopeDescription": "Partial working release through source division 19, The Two Eids.",
+      "throughDivision": 19,
+      "predecessorReleaseId": "bukhari-through-fear-prayer-working-4",
+      "predecessorRecordsSha256": "4131a29b30d467ba7a5cedafabb54ba7b781fe7c8e196e94d510b4b291984d5a",
+      "numberedReportCount": 946,
+      "minimumReferenceLanguages": 2,
+      "requiredReuseSha256": "77e9a4fbd6c4c0443c81a9418ccc13a5dc205007bba9abf229f7da9af51d8285",
+      "draftOrigin": "imported",
+      "draftArtifactSha256": "5f7a3e66107813915caa3e61b3b080273f19ad99712cccdcb056e0756f956a93",
+      "qualifiedWitnesses": {
+        "en": {
+          "payloadSha256": "26d261afd3ba060df56070940557be40a7e50fad0e2b8272e2e86a6b2d15e3c1",
+          "qualificationSha256": "f9fe653508cdc2c5c78cffe8de65c456def259f695d3cde0e76f2f1aa17e52da"
+        },
+        "ur": {
+          "payloadSha256": "5f5201978ee90a0372f6458eed7529fa3b6933d495e8b6cc7aa1d882c769224e",
+          "qualificationSha256": "133e2d1cf7ce08e5bc6930a8bb035c2c573fe38706953dd95e049cc2a1d132fd"
+        }
+      }
+    }
+  },
+  "admitted": {}
+}
