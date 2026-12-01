@@ -3,14 +3,17 @@
 from copy import deepcopy
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import bukhari_book_composed_revision_v1 as composition
 import bukhari_book_core_v1 as core
 import bukhari_book_core_revision_v1 as revision
 import bukhari_book_core_strict_v1 as strict
+import bukhari_book_mixed_revision_v1 as mixed
 import bukhari_book_names_v1 as names
 import bukhari_book_output_v1 as wire
 import bukhari_book_reference_v1 as reference
@@ -102,6 +105,71 @@ class ProductionBindingTests(unittest.TestCase):
         # two distinct exact literal occurrences share some characters.
         overlapping = [{"unitId": "fixture-report", "english": "aba"}] * 2
         self.assertEqual(revision.name_deficits([{"id": "fixture-report", "english": "ababa"}], overlapping), [])
+
+    def test_verbatim_adjudication_reviews_exact_bytes_and_every_source_relation(self):
+        inputs = {"source": {"id": "fixture-report", "arabic": "word"}, "proposedEnglishSha256": "a" * 64,
+                  "graph": {"edges": [{"id": "e1", "mode": "explicit"}, {"id": "e2", "mode": "implicit"}]}}
+        good = {"verdict": "accept", "unitId": "fixture-report", "englishSha256": "a" * 64,
+                "coverage": [{"start": 0, "end": 4, "basis": "Fixture"}],
+                "edgeChecks": [{"id": "e1", "status": "preserved", "basis": "Fixture"},
+                               {"id": "e2", "status": "implicit-retained", "basis": "Fixture"}],
+                "attribution": "pass", "formulas": "pass", "findings": [], "basis": "Fixture"}
+        self.assertEqual(composition.review_only(inputs, good), good)
+        for change in (
+            lambda value: value.update(english="Replacement should not be accepted."),
+            lambda value: value.update(englishSha256="b" * 64),
+            lambda value: value["coverage"][0].update(end=3),
+            lambda value: value["edgeChecks"].pop(0),
+            lambda value: value["edgeChecks"][1].update(status="preserved"),
+            lambda value: value.update(attribution="hold"),
+        ):
+            bad = deepcopy(good)
+            change(bad)
+            with self.assertRaises(ValueError):
+                composition.review_only(inputs, bad)
+
+    def test_mixed_revision_validates_each_explicit_transmission_and_freezes_other_units(self):
+        source = unit("fixture-report", "Exact fixture", kind="report")
+        older = {"id": source["id"], "english": "Old prose.", "formulaTargets": []}
+        carried = {"id": "carried-title", "english": "Keep this exact row.", "formulaTargets": []}
+        old = SimpleNamespace(previous={"adjudication": {"units": [older, carried], "decisions": []}},
+                              adopter=SimpleNamespace(name_anchors=[{"unitId": source["id"], "english": "Narrator"}],
+                                                      output=lambda stage, value, previous: value))
+        inputs = {"scopeUnit": source, "currentEnglish": older["english"],
+                  "orderedGraph": {"edges": [{"id": "edge-one", "mode": "explicit"},
+                                             {"id": "edge-two", "mode": "implicit"}]},
+                  "independentArabicDiagnosis": {"findings": [{"id": "fix-edge", "category": "omission"}]}}
+        outcome = {"verdict": "pass",
+                   "unit": {"id": source["id"], "english": "Narrator reported from a source.", "formulaTargets": []},
+                   "transmissions": [{"id": "edge-one", "englishPhrase": "reported from", "occurrence": 1, "basis": "Fixture"},
+                                     {"id": "edge-two", "englishPhrase": None, "occurrence": None, "basis": "Fixture"}],
+                   "diagnosisDecisions": [{"id": "fix-edge", "disposition": "corrected", "basis": "Fixture"}]}
+        self.assertEqual(mixed.POLICIES["adjudication"]["reasoning"], "medium")
+        self.assertEqual(mixed.POLICIES["audit"]["reasoning"], "low")
+        self.assertEqual(mixed.validate_correction(inputs, outcome, old)["units"][1], carried)
+        repeated = deepcopy(inputs)
+        repeated["orderedGraph"]["edges"][1]["mode"] = "explicit"
+        shared = deepcopy(outcome)
+        shared["transmissions"][1].update(englishPhrase="reported from", occurrence=1)
+        with self.assertRaisesRegex(ValueError, "distinct exact English target spans"):
+            mixed.validate_correction(repeated, shared, old)
+        for mutate in (
+            lambda output: output["transmissions"].pop(0),
+            lambda output: output["transmissions"][0].update(occurrence=2),
+            lambda output: output["transmissions"][1].update(englishPhrase="from", occurrence=1),
+            lambda output: output["diagnosisDecisions"].clear(),
+            lambda output: output["diagnosisDecisions"][0].update(disposition="retained"),
+            lambda output: output["unit"].update(english="Unrelated text reported from a source."),
+        ):
+            changed = deepcopy(outcome)
+            mutate(changed)
+            with self.assertRaises(ValueError):
+                mixed.validate_correction(inputs, changed, old)
+
+    def test_mixed_final_audit_false_requires_actionable_source_findings(self):
+        old = SimpleNamespace(packet={"units": [unit("fixture-report", "Source", kind="report")]})
+        with self.assertRaisesRegex(ValueError, "lacks an exact source-based reason"):
+            mixed.validate_followup("audit", {"audit": {"publicEligible": False}, "actionable": []}, old, {})
 
     def test_strict_first_run_keeps_blind_transport_and_exposes_exact_name_counts(self):
         class Fixture:

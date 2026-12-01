@@ -5,9 +5,12 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 
+import bukhari_book_bilingual_revision_v1 as bilingual
+import bukhari_book_composed_revision_v1 as composition
 import bukhari_book_core_v1 as core
 import bukhari_book_core_revision_v1 as recovery
 import bukhari_book_core_strict_v1 as strict
+import bukhari_book_mixed_revision_v1 as mixed
 import bukhari_book_production_v1 as production
 import bukhari_book_structure_v1 as structure
 import translation_run_v1 as run
@@ -21,7 +24,9 @@ W = run.workflow
 
 
 def verify_cohort(spec, ordinals, printed, registered_sessions):
-    W.closed(spec, ("configuration", "readiness", "run"))
+    keys = ("configuration", "readiness", "run", "auditInput")
+    revision_key = next((key for key in ("compositionConfiguration", "mixedConfiguration") if key in spec), None)
+    W.closed(spec, (*keys, revision_key) if revision_key else keys)
     config = run.pinned(spec["configuration"])
     ready = run.pinned(spec["readiness"])
     run.need(production.bind_profile(config, ready.parent) == run.pin(ready),
@@ -29,30 +34,59 @@ def verify_cohort(spec, ordinals, printed, registered_sessions):
     bound = run.read(ready.parent / "qualification-binding.json")
     context = run.pinned(bound["context"])
     directory = run.private(spec["run"])
-    cohort = (recovery.RevisionRun(directory) if (directory / "revision.json").is_file()
-              else strict.StrictRun(directory))
     ready_doc = run.read(ready)
-    run.need(ready_doc["profile"] == cohort.config["profile"], "core run used a different prepared profile")
+    if revision_key:
+        consumer = composition if revision_key == "compositionConfiguration" else mixed
+        accepted = consumer.candidate(run.pinned(spec[revision_key]), directory, live=False)
+        current = run.read(run.pinned(accepted))
+        frozen_profile = W.load_profile(run.pinned(ready_doc["profile"]))
+        run.need(current["qualification"]["frozenCoreProfileSha256"] == W.digest(frozen_profile)
+                 and current["sourceSha256"] == bound["source"]["sha256"], "composite revision source or profile differs")
+        core_worker_ids = current["qualification"]["semanticSessions"]
+    else:
+        if (directory / "bilingual-revision.json").is_file():
+            cohort = bilingual.BilingualRevisionRun(directory)
+        elif (directory / "revision.json").is_file():
+            cohort = recovery.RevisionRun(directory)
+        else:
+            cohort = strict.StrictRun(directory)
+        run.need(ready_doc["profile"] == cohort.config["profile"], "core run used a different prepared profile")
+        core_worker_ids = [run.read(directory / (stage + ".json"))["host"]["sessionId"] for stage in W.stages(cohort.profile)]
     config = production.configuration(config)
     qualifications = set(bound["semanticSessions"])
     roles = config["structure"]
+    audit_input = run.pinned(spec["auditInput"])
+    run.need(audit_input.name == "input.json", "exact independently captured final H2 input required")
     graph = structure.operate("admit", run.pinned(bound["source"]), run.pinned(bound["ledger"]),
                               run.pinned(bound["coverage"]), context, run.pinned(bound["annotations"]),
-                              roles["extraction"], roles["audit"],
-                              roles["operator"], roles["out"], directory / "submission.json")
+                              roles["extraction"], audit_input.parent, roles["operator"], roles["out"],
+                              directory / "submission.json")
     manifest = run.read(run.pinned(graph))
     audit = run.read(run.ROOT / ".runtime" / manifest["artifacts"]["auditReceipt"]["path"])["sessionId"]
-    core_worker_ids = [run.read(directory / (stage + ".json"))["host"]["sessionId"] for stage in W.stages(cohort.profile)]
     run.need(len(set(core_worker_ids + [audit])) == len(core_worker_ids) + 1
              and qualifications.isdisjoint([*core_worker_ids, audit]),
              "semantic worker reused across qualification, core, or structure audit")
     scope = run.read(context)
-    entry = {
-        "version": 1, "sourceDivision": config["division"], "runDirectory": core.relative(directory),
-        "companionManifest": core.relative(run.pinned(graph)), "continuedContext": core.relative(context),
-        "ownedUnitIds": scope["ownedUnitIds"],
-    }
-    admit = collector.admitted_cohort(entry, ordinals, printed, registered_sessions)
+    if revision_key:
+        run.need(scope["contextUnitIds"] == [] and scope["ownedUnitIds"] == [u["id"] for u in current["units"]],
+                 "scoped composite correction requires a wholly owned context-closed packet")
+        run.need(all(manifest["artifacts"][key]["sha256"] == bound[key]["sha256"] for key in ("source", "ledger")),
+                 "composite companion binding drift")
+        actors = {*core_worker_ids, audit}
+        extraction_actor = run.read(run.ROOT / ".runtime" / manifest["artifacts"]["extractionReceipt"]["path"])["sessionId"]
+        actors.add(extraction_actor)
+        run.need(len(actors) == len(core_worker_ids) + 2 and actors.isdisjoint(registered_sessions),
+                 "semantic roles were reused across projected scopes")
+        registered_sessions.update(actors)
+        rows = collector.project_collection(f"source-division-{config['division']:03}", manifest, ordinals, printed)
+        admit = {"ownedUnitIds": scope["ownedUnitIds"], "contextUnitIds": [], "records": rows}
+    else:
+        entry = {
+            "version": 1, "sourceDivision": config["division"], "runDirectory": core.relative(directory),
+            "companionManifest": core.relative(run.pinned(graph)), "continuedContext": core.relative(context),
+            "ownedUnitIds": scope["ownedUnitIds"],
+        }
+        admit = collector.admitted_cohort(entry, ordinals, printed, registered_sessions)
     owned = set(admit["ownedUnitIds"])
     for note in run.read(run.pinned(bound["annotations"])):
         if note["unitId"] not in owned or note["classification"] not in {"textual-uncertainty", "boundary-formula"}:
