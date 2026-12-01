@@ -18,6 +18,12 @@ SUPPORTED_CONFIGS={
     'release/distribution-v2.config.json': ('release/collection-source-admission.json','release/collection-projections.json'),
     'release/distribution-prefix-v1.config.json': ('release/prefix-source-admission-v1.json','release/prefix-projections-v1.json','release/collection-source-admission.json'),
     'release/distribution-friday-v1.config.json': ('release/friday-source-admission-v1.json','release/friday-projections-v1.json','release/collection-source-admission.json','release/proposals/bukhari-through-prayer-working-2.json'),
+    'release/distribution-fear-prayer-v1.config.json': (
+        'release/fear-prayer-projections-v1.json', 'release/collection-source-admission.json',
+        'release/proposals/bukhari-through-friday-working-3.json', 'scripts/bukhari_friday_release_adapter_v1.py',
+        'release/friday-source-admission-v1.json', 'release/friday-projections-v1.json',
+        'release/proposals/bukhari-through-prayer-working-2.json',
+    ),
 }
 
 
