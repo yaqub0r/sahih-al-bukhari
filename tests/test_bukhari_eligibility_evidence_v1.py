@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import bukhari_book_eligibility_diagnosis_v1 as diagnose
@@ -11,6 +12,7 @@ import bukhari_book_eligibility_evidence_v1 as eligibility
 import bukhari_book_eligibility_recovery_v1 as recovery
 import bukhari_book_future_core_v1 as future
 import bukhari_book_textual_name_structure_v1 as textual
+import bukhari_book_terminal_retry_v1 as handshake
 import bukhari_book_names_review_compact_v1 as compact_names
 
 
@@ -148,6 +150,18 @@ class EligibilityEvidenceTests(unittest.TestCase):
         compressed["evidenceColumns"].reverse()
         with self.assertRaisesRegex(ValueError, "lookup columns changed"):
             compact_names.expand(compressed)
+
+    def test_terminal_clarification_changes_only_the_authorized_retry_task_text(self):
+        candidate = object.__new__(handshake.HandshakeRun)
+        normal = (Path("input.json"), {"sealed": True}, "Original verbatim manifest instruction.",
+                  {"model": "gpt-6.2-sol", "reasoning_effort": "medium"}, ("read", "commit"))
+        with patch.object(future.EligibilityRun, "planned", return_value=normal):
+            self.assertEqual(candidate.planned("adjudication", 1, {}), normal)
+            self.assertEqual(candidate.planned("names", 2, {}), normal)
+            adjusted = candidate.planned("adjudication", 2, {})
+        self.assertEqual((*adjusted[:2], *adjusted[3:]), (*normal[:2], *normal[3:]))
+        self.assertEqual(adjusted[2], normal[2] + "\n" + handshake.INSTRUCTION)
+        self.assertIn("collaboration.send_message", adjusted[2])
 
     def test_diagnosis_rejects_coverage_gaps_and_undisclosed_graph_edges(self):
         self.make_hold()

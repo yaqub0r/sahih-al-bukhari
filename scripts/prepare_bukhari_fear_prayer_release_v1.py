@@ -11,6 +11,7 @@ import bukhari_book_core_v1 as core
 import bukhari_book_eligibility_evidence_v1 as eligibility
 import bukhari_book_eligibility_recovery_v1 as eligible_recovery
 import bukhari_book_future_core_v1 as future
+import bukhari_book_terminal_retry_v1 as handshake
 import bukhari_book_core_revision_v1 as recovery
 import bukhari_book_core_strict_v1 as strict
 import bukhari_book_mixed_revision_v1 as mixed
@@ -53,7 +54,8 @@ def verify_cohort(spec, ordinals, printed, registered_sessions):
         core_worker_ids = current["qualification"]["semanticSessions"]
     else:
         if future_method:
-            cohort = future.EligibilityRun(directory)
+            consumer = handshake.HandshakeRun if (directory / handshake.MARKER).is_file() else future.EligibilityRun
+            cohort = consumer(directory)
         elif (directory / eligibility.MARKER).is_file():
             cohort = eligibility.EligibilityRun(directory)
         elif (directory / "bilingual-revision.json").is_file():
