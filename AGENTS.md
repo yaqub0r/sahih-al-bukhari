@@ -28,36 +28,24 @@ host-written execution captures. Missing authentic metadata holds stage admissio
 never synthesize it. Human review stays unreviewed on machine completion.
 
 Use the user-selected canonical checkout. Do not create nested worktrees or
-change execution environments for convenience. Semantic translation, critique,
-adjudication, names and audit require separate fresh workers. Independently review
-importer and adoption changes before admitting a production scope.
+change execution environments for convenience. Reviewers must be independent of the draft, and a separate fresh reviewer
+checks corrected passages. Independently review importer and adoption changes
+before admitting a production scope.
 
 ## Pronunciation
 
 صحيح البخاري: Ṣaḥīḥ al-Bukhārī; distinguish ḥ from ordinary h, kh from k, and
 retain long ī and ā. الإسناد: al-isnād, chain of transmission.
 
-## Hadith-specific ordered isnad requirement
+## Translation-only successor workflow
 
-A hadith scope is not complete with prose translation alone. Follow
-`docs/translation/hadith-structure.md`: retain the exact Arabic as authority and
-provide an independently audited private companion with ordered narrator
-occurrences, exact transmission phrases, isnad/matn/comment segmentation,
-alternative/embedded paths, shared branches and explicit missing/implicit or
-uncertain links. Never invent a narrator or infer historical continuity merely
-from graph order. Keep ambiguous short names distinct until evidence supports
-identity reconciliation. Quoted participants in the matn are not automatically
-transmitters. Inventory transmissions in headings, comments and follow-ups too.
-
-Existing translation candidates and prior profiles remain immutable. A legacy
-opening candidate may receive a separately versioned source/hash-bound companion;
-do not overwrite it to add fields to its closed schema. Every subsequent hadith
-scope requires the validated companion manifest alongside the translation
-submission before project-level completion. The generic translation CLI alone
-does not certify this book-specific requirement. Fresh extraction and independent
-Arabic structural audit need actual host captures; every uncertainty must remain
-visible in the companion review. Structures/evidence remain private under the
-same book-text boundary; public Git contains synthetic contracts/tooling only.
+Use [Translation-only workflow](docs/translation/translation-only-v1.md) for
+The Two Eids and subsequent translation-only scopes. Preserve the source order,
+Arabic text, headings, repetitions, printed labels, uncertainty and chains of
+transmission in the English prose. The owner selected independent Arabic and
+multilingual review with targeted correction for this deliverable. The separate
+narrator graph and the fixed v1 stage roster apply to their historical profiles
+and distribution contracts. Preserve their evidence and releases as issued.
 
 ## Review-status presentation
 
@@ -87,12 +75,8 @@ licenses third-party rights, or authorizes subsequent unapproved releases.
 
 ## Owner-authorized remaining collection and successor release
 
-The owner now authorizes the entire remaining collection under the same English
-and separate isnad workflow, autonomous routine steps and the next CC BY 4.0
-human-unreviewed working release. Follow docs/collection-continuation.md. This
-extends earlier first-release-only scope; no further routine release confirmation
-is required. Per-scope qualification and all existing quality/capture/rights gates
-remain mandatory. Preserve first-release bytes, private evidence and real holds.
-For chapter cohorts, independently review actual semantic cuts and bind the
-continued-context adapter; inherited bilingual/isnad records are frozen reuse,
-not newly translated units or extra collection progress.
+The owner previously authorized the remaining collection and next CC BY 4.0
+working release. The translation-only successor follows the source, rights,
+review, and immutable publication boundaries in the linked workflow. Preserve
+prior release bytes and stage evidence. Use only the reviewed allowlist and
+existing protected publication process for an eligible successor.
