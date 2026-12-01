@@ -24,5 +24,10 @@
       }
     }
   },
-  "admitted": {}
+  "admitted": {
+    "bukhari-through-two-eids-working-5": {
+      "proposalSha256": "4bad63d968c3fc5135733a0495a16b96a503f29a996b7e95d1d4a97f14900aa1",
+      "privateEvidenceSha256": "c3ac13712b4ea378816a49d90cd4ca2914a5b97dc899a456c62093b8977e9077"
+    }
+  }
 }
