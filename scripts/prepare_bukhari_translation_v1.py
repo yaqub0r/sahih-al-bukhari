@@ -180,7 +180,7 @@ def read_review(receipt, release_id, units, used_sessions, used_outputs):
     return packet["language"], ids, result["findings"], packet["reference"]
 
 
-def reviewed_units(release_id, units, reuse, scope, evidence, draft_path, reuse_path):
+def reviewed_units(release_id, units, scope, evidence, draft_path, reuse_path):
     d.closed(evidence, "version origin reviews resolutions correction verification", "lean review file")
     d.require(type(evidence["version"]) is int and evidence["version"] == 1, "lean review version")
     origin = evidence["origin"]
@@ -237,7 +237,6 @@ def reviewed_units(release_id, units, reuse, scope, evidence, draft_path, reuse_
         if state == "uncertain":
             uncertainties[unit_id].append({"category": "translation", "summary": note["note"]})
     d.require(resolved == findings.keys(), "undisposed review finding")
-    d.require(not corrected.intersection(english_by_id(reuse)), "accepted historical English changed")
 
     correction = evidence["correction"]
     if correction is None:
@@ -251,12 +250,16 @@ def reviewed_units(release_id, units, reuse, scope, evidence, draft_path, reuse_
     sessions.add(correction["sessionId"])
     correction_input = d.read(read_bound(correction["input"]))
     d.closed(correction_input, "units findings", "targeted correction input")
-    d.require(corrected and correction_input["units"] == [row for row in units if row["sourceUnitId"] in corrected]
+    selected = {row["sourceUnitId"] for row in correction_input["units"]}
+    flagged = {finding["sourceUnitId"] for finding in findings.values()}
+    d.require(corrected and corrected <= selected <= flagged
+              and correction_input["units"] == [row for row in units if row["sourceUnitId"] in selected]
               and correction_input["findings"] == [finding for finding in findings.values()
-                                                   if finding["sourceUnitId"] in corrected],
-              "correction input must bind exact scoped source, English and findings")
+                                                   if finding["sourceUnitId"] in selected],
+              "correction input must bind exact flagged source, English and findings")
     edits = english_by_id(d.read(read_bound(correction["output"])))
-    d.require(edits.keys() == corrected, "targeted correction must cover only marked occurrences")
+    d.require(list(edits) == [row["sourceUnitId"] for row in units if row["sourceUnitId"] in corrected],
+              "targeted correction must cover only marked occurrences in source order")
     revised = []
     for row in units:
         unit_id = row["sourceUnitId"]
@@ -389,7 +392,7 @@ def main():
         return
 
     evidence = d.read(private_path(args.review))
-    revised, uncertainty = reviewed_units(args.release, units, reuse, scope, evidence, draft_path, reuse_path)
+    revised, uncertainty = reviewed_units(args.release, units, scope, evidence, draft_path, reuse_path)
     rights = d.read(private_path(args.rights)) if args.rights else None
     candidate = make_proposal(args.release, scope, predecessor, revised, uncertainty, evidence["origin"]["kind"], rights)
     config = d.read(release.ROOT / release.CONFIG)

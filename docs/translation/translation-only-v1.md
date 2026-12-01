@@ -32,8 +32,10 @@ separate narrator network.
    Arabic governs each wording decision.
 4. Use compact verdicts with complete checked occurrence IDs and located
    findings. Resolve every finding. Change only the English of marked
-   occurrences and keep intact the legacy accepted reuse. A fresh reviewer
-   verifies those precise corrected passages. Hold actionable defects and
+   occurrences. Preserve historical accepted input bytes. For a material
+   finding in previously accepted English, record the reason for revision and
+   apply the same independent verification. A fresh reviewer verifies the
+   precise corrected passages. Hold actionable defects and
    disclose genuine unresolved interpretations on the corresponding record.
    Record the rationale for each disposition without copying reference prose
    into the release.
@@ -79,9 +81,10 @@ The private review bundle has the following fields.
   `corrected`, `dismissed`, and `uncertain`. Uncertainty notes become public,
   so describe the text and avoid quoting the witness or identifying the session.
 - `correction` is null if no edits are needed. Otherwise it contains
-  `{sessionId, input, output}`. The input packet contains `units` (only the pre-edit review rows for the marked
-  occurrences in source order) and `findings` (all earlier findings on those
-  occurrences in receipt order). Its output is an array of edited English rows.
+  `{sessionId, input, output}`. The input packet contains `units` (pre-edit rows
+  for flagged occurrences in source order) and `findings` (all earlier findings
+  on those occurrences in receipt order). Its output contains only edits tied
+  to `corrected` dispositions, in source order.
 - `verification` contains the independent review receipts for the corrected
   occurrences. Use the same Arabic packet format with final English on those
   rows. Usually there are no remaining findings. Give any genuine remaining

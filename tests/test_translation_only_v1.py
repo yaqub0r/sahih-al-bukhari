@@ -49,18 +49,23 @@ class TranslationOnlyTests(unittest.TestCase):
             return {"path": str(path), "sha256": d.sha(path.read_bytes())}
 
         release_id = "synthetic-edition"
-        draft = [{"sourceUnitId": "a", "english": "draft"}]
-        units = [{"sourceUnitId": "a", "arabic": "شاهد", "english": "draft", "formulas": []}]
+        draft = [{"sourceUnitId": "b", "english": "another draft"}]
+        reuse = [{"sourceUnitId": "a", "english": "draft"}]
+        source = [{"sourceUnitId": "a", "arabic": "شاهد", "formulas": []},
+                  {"sourceUnitId": "b", "arabic": "عنوان", "formulas": []}]
+        units = prepare.aligned_units(source, draft, reuse)
         corrected = [{"sourceUnitId": "a", "english": "edited"}]
         origin = artifact("draft", draft)
+        original_reuse = artifact("prior", reuse)
         english = {
-            "payload": {"locationsByUnit": {"a": ["heading"]}, "excerpt": {"sha256": "en-excerpt"},
+            "payload": {"locationsByUnit": {"a": ["heading"], "b": ["heading"]}, "excerpt": {"sha256": "en-excerpt"},
                         "witnessId": "en-witness", "blocks": [{"id": "heading", "text": "A heading"}]},
             "qualification": {"privateComparisonAllowed": True, "referenceSha256": "en-excerpt",
                               "witnessId": "en-witness"},
         }
         urdu = {
-            "payload": {"language": "ur", "sourceAlignment": [{"sourceId": "a", "referenceIds": ["title"]}]},
+            "payload": {"language": "ur", "sourceAlignment": [{"sourceId": "a", "referenceIds": ["title"]},
+                                                            {"sourceId": "b", "referenceIds": ["title2"]}]},
             "qualification": {"witnesses": {"urdu": {"language": "ur"}}},
         }
         scope = {"minimumReferenceLanguages": 2, "draftOrigin": "imported",
@@ -71,12 +76,14 @@ class TranslationOnlyTests(unittest.TestCase):
                  }}
         hosts = {}
         issue = {"id": "ar-1", "sourceUnitId": "a", "locator": "draft", "summary": "Fix the sense."}
+        style = {"id": "ur-1", "sourceUnitId": "b", "locator": "draft", "summary": "Style variant."}
         uncertainty = {"id": "verify-1", "sourceUnitId": "a", "locator": "edited",
                        "summary": "The antecedent remains ambiguous."}
 
         def review(name, language, rows, findings, witness=None):
             packet = artifact(name + "-packet", prepare.review_packet(release_id, rows, language, witness))
-            result = artifact(name + "-result", {"checkedUnitIds": ["a"], "findings": findings})
+            result = artifact(name + "-result", {"checkedUnitIds": [row["sourceUnitId"] for row in rows],
+                                                        "findings": findings})
             proof = artifact(name + "-proof", {
                 "threadId": name, "inputPath": packet["path"], "inputSha256": packet["sha256"],
                 "outputPath": result["path"], "outputSha256": result["sha256"],
@@ -96,17 +103,18 @@ class TranslationOnlyTests(unittest.TestCase):
         evidence = {
             "version": 1,
             "origin": {"kind": "imported", "artifact": origin, "alignment": origin,
-                       "reuse": None, "alignmentSessionId": "alignment"},
+                       "reuse": original_reuse, "alignmentSessionId": "alignment"},
             "reviews": [review("fidelity", "ar", units, [issue]),
                         review("english", "en", units, [], english),
-                        review("urdu", "ur", units, [], urdu)],
+                        review("urdu", "ur", units, [style], urdu)],
             "resolutions": [
                 {"findingId": "ar-1", "state": "corrected", "note": "Repaired the sense."},
+                {"findingId": "ur-1", "state": "dismissed", "note": "Preserve equivalent wording."},
                 {"findingId": "verify-1", "state": "uncertain", "note": uncertainty["summary"]},
             ],
             "correction": {
                 "sessionId": "editor",
-                "input": artifact("edit-request", {"units": units, "findings": [issue]}),
+                "input": artifact("edit-request", {"units": units, "findings": [issue, style]}),
                 "output": artifact("edit", corrected),
             },
             "verification": [review("verify", "ar", [{**units[0], "english": "edited"}], [uncertainty])],
@@ -114,12 +122,21 @@ class TranslationOnlyTests(unittest.TestCase):
 
         def validate():
             with patch.object(prepare.codex_host, "Session", side_effect=hosts.__getitem__):
-                return prepare.reviewed_units(release_id, units, [], scope, evidence, Path(origin["path"]), None)
+                return prepare.reviewed_units(release_id, units, scope, evidence, Path(origin["path"]),
+                                              Path(original_reuse["path"]))
 
         final, visible = validate()
         self.assertEqual(final[0]["english"], "edited")
         self.assertEqual(visible["a"], [{"category": "translation", "summary": uncertainty["summary"]}])
         self.assertEqual(units[0]["english"], "draft")
+        self.assertEqual(d.read(original_reuse["path"]), reuse)
+        self.assertEqual(final[1]["english"], "another draft")
+        extra = artifact("surplus-edit", [*corrected, {"sourceUnitId": "b", "english": "Surplus"}])
+        original_output = evidence["correction"]["output"]
+        evidence["correction"]["output"] = extra
+        with self.assertRaisesRegex(d.ReleaseError, "only marked occurrences"):
+            validate()
+        evidence["correction"]["output"] = original_output
         disclosure = evidence["resolutions"].pop()
         with self.assertRaisesRegex(d.ReleaseError, "needs correction or explicit disclosure"):
             validate()
