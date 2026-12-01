@@ -6,12 +6,11 @@ transcription. This is a text-only edition: it is not verified against scans.
 
 ## Current status
 
-The first public-working release covers the opening and Book of Faith: 110
-retained units and numbered reports 1–58, including ordered Arabic isnads,
-branches, missing links and all uncertainty disclosures. Every record remains
-**human-unreviewed**. This is a partial-work release, not completion of the
-collection or human scholarly approval. See [Releases](https://github.com/yaqub0r/sahih-al-bukhari/releases)
-and the [first-release decision](docs/decisions/bukhari-working-release-1.md).
+The current working release covers the collection through The Fear Prayer:
+1,595 retained records and 906 numbered report occurrences, including ordered
+Arabic isnads, branches, missing links and source uncertainties. See
+[Releases](https://github.com/yaqub0r/sahih-al-bukhari/releases) for the latest
+archive. Review status is available in each record's data and details.
 Private drafts, execution captures and review evidence remain excluded.
 
 ## Translation policy
@@ -67,4 +66,6 @@ insufficient for an adopted hadith scope. Existing v1 metadata contracts are unc
 
 See [the reusable release workflow](docs/distribution-workflow.md) for deterministic private preparation, review, explicit licensing and separately authorized manual publication. Publishing is disabled by default; existing v1 metadata contracts remain unchanged.
 
-Bukhari: [through Description of Prayer working release](docs/decisions/bukhari-through-prayer-working-2.md) — 1,471 records, including 836 numbered report occurrences, all human-unreviewed. See [GitHub releases](https://github.com/yaqub0r/sahih-al-bukhari/releases) for published archives. The [first-release candidate and ordered isnad contract](docs/bukhari-release-candidate.md) remains available.
+Bukhari: the current working release extends through The Fear Prayer. See
+[GitHub releases](https://github.com/yaqub0r/sahih-al-bukhari/releases) for published
+archives and [review guidance](docs/review-guidance.md) for record metadata.

@@ -59,6 +59,16 @@ Arabic structural audit need actual host captures; every uncertainty must remain
 visible in the companion review. Structures/evidence remain private under the
 same book-text boundary; public Git contains synthetic contracts/tooling only.
 
+## Review-status presentation
+
+Treat human review as objective record metadata. Preserve the exact `humanReview`
+field, review counts, reviewer evidence and validation rules. Keep that information
+available in record details; do not repeat it in titles, badges on every record,
+release summaries or routine completion messages. Mention it when the user asks,
+the state changes, or a concrete decision depends on it. New titles describe the
+book and scope. This presentation rule supersedes older instructions to label
+working releases repeatedly; it does not change any review state or quality gate.
+
 ## Distribution preparation and publication
 
 Read docs/distribution-workflow.md before preparing or changing release tooling. Keep unpublished real proposals and archives private; GitHub drafts and public PRs also cross the public boundary. Use closed adopter schemas and semantic admission, deterministic archive/closure validation, exact commit and review bindings. Never dispatch publishing, invent approval, enable publication or assert a license merely because a private candidate passes. Template fixtures remain synthetic-only and unpublishable.
