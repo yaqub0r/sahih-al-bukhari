@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import bukhari_book_core_v1 as core
+import bukhari_book_core_revision_v1 as revision
+import bukhari_book_core_strict_v1 as strict
 import bukhari_book_names_v1 as names
 import bukhari_book_output_v1 as wire
 import bukhari_book_reference_v1 as reference
@@ -83,6 +85,36 @@ class ProductionBindingTests(unittest.TestCase):
             altered["units"][0]["blockIds"] = block_ids
             with self.assertRaises(ValueError):
                 reference.validate_alignment(payload, altered)
+
+    def test_revision_requires_each_case_sensitive_literal_and_unique_target(self):
+        anchors = [
+            {"unitId": "fixture-report", "english": "the Name", "start": i, "end": i + 1}
+            for i in range(4)
+        ]
+        translations = [{"id": "fixture-report", "english": "The Name. The Name. the Name. The Name."}]
+        self.assertEqual(revision.name_deficits(translations, anchors),
+                         [{"unitId": "fixture-report", "english": "the Name", "required": 4, "observed": 1}])
+        revision.require_unique_targets([{"unitId": "fixture-report", "targetStart": i, "targetEnd": i + 1}
+                                         for i in range(4)])
+        with self.assertRaises(ValueError):
+            revision.require_unique_targets([{"unitId": "fixture-report", "targetStart": 0, "targetEnd": 1}] * 2)
+        # Match the existing names selector's occurrence semantics, even when
+        # two distinct exact literal occurrences share some characters.
+        overlapping = [{"unitId": "fixture-report", "english": "aba"}] * 2
+        self.assertEqual(revision.name_deficits([{"id": "fixture-report", "english": "ababa"}], overlapping), [])
+
+    def test_strict_first_run_keeps_blind_transport_and_exposes_exact_name_counts(self):
+        class Fixture:
+            name_anchors = [{"unitId": "fixture-report", "english": "the Name"}] * 4
+
+        instance = strict.StrictRun.__new__(strict.StrictRun)
+        instance.adopter = Fixture()
+        with patch.object(core.BookRun, "envelope", lambda *args: {"rules": "Base rules."}):
+            self.assertEqual(instance.envelope("blind", {}), {"rules": "Base rules."})
+            adjudication = instance.envelope("adjudication", {})
+            self.assertEqual(adjudication["requiredNameLiteralCounts"],
+                             [{"unitId": "fixture-report", "english": "the Name", "count": 4}])
+            self.assertIn("distinct exact English target span", instance.envelope("names", {})["rules"])
 
     def test_core_requires_positive_assignment_before_prepare_and_resume(self):
         for issue in (None, False, 0, -1, "5"):

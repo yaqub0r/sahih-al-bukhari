@@ -6,6 +6,8 @@ import sys
 from types import SimpleNamespace
 
 import bukhari_book_core_v1 as core
+import bukhari_book_core_revision_v1 as recovery
+import bukhari_book_core_strict_v1 as strict
 import bukhari_book_production_v1 as production
 import bukhari_book_structure_v1 as structure
 import translation_run_v1 as run
@@ -27,7 +29,8 @@ def verify_cohort(spec, ordinals, printed, registered_sessions):
     bound = run.read(ready.parent / "qualification-binding.json")
     context = run.pinned(bound["context"])
     directory = run.private(spec["run"])
-    cohort = core.BookRun(directory, adopter=core.Adopter)
+    cohort = (recovery.RevisionRun(directory) if (directory / "revision.json").is_file()
+              else strict.StrictRun(directory))
     ready_doc = run.read(ready)
     run.need(ready_doc["profile"] == cohort.config["profile"], "core run used a different prepared profile")
     config = production.configuration(config)
