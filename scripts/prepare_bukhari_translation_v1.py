@@ -180,8 +180,43 @@ def read_review(receipt, release_id, units, used_sessions, used_outputs):
     return packet["language"], ids, result["findings"], packet["reference"]
 
 
+def apply_correction(correction, units, findings, corrected, sessions, allowed_session=None):
+    fields = "sessionId input output hostProof" if "hostProof" in correction else "sessionId input output"
+    d.closed(correction, fields, "correction receipt")
+    d.text(correction["sessionId"])
+    d.require(correction["sessionId"] not in sessions - {allowed_session},
+              "correction must preserve independent review")
+    sessions.add(correction["sessionId"])
+    input_path = read_bound(correction["input"])
+    output_path = read_bound(correction["output"])
+    if "hostProof" in correction:
+        validate_host_proof(correction["sessionId"], input_path, correction["input"]["sha256"],
+                            output_path, correction["output"]["sha256"], correction["hostProof"])
+    correction_input = d.read(input_path)
+    d.closed(correction_input, "units findings", "targeted correction input")
+    selected = {row["sourceUnitId"] for row in correction_input["units"]}
+    flagged = {finding["sourceUnitId"] for finding in findings.values()}
+    d.require(corrected and corrected <= selected <= flagged
+              and correction_input["units"] == [row for row in units if row["sourceUnitId"] in selected]
+              and correction_input["findings"] == [finding for finding in findings.values()
+                                                   if finding["sourceUnitId"] in selected],
+              "correction input must bind exact flagged source, English and findings")
+    edits = english_by_id(d.read(output_path))
+    d.require(list(edits) == [row["sourceUnitId"] for row in units if row["sourceUnitId"] in corrected],
+              "targeted correction must cover only marked occurrences in source order")
+    revised = []
+    for row in units:
+        unit_id = row["sourceUnitId"]
+        if unit_id in edits:
+            d.require(edits[unit_id] != row["english"], "marked correction did not change translation")
+        revised.append({**row, "english": edits.get(unit_id, row["english"])})
+    return revised
+
+
 def reviewed_units(release_id, units, scope, evidence, draft_path, reuse_path):
-    d.closed(evidence, "version origin reviews resolutions correction verification", "lean review file")
+    fields = "version origin reviews resolutions correction verification"
+    d.closed(evidence, fields + (" retry" if "retry" in evidence else ""), "lean review file")
+    retry = evidence.get("retry")
     d.require(type(evidence["version"]) is int and evidence["version"] == 1, "lean review version")
     origin = evidence["origin"]
     d.closed(origin, "kind artifact alignment reuse alignmentSessionId", "draft provenance")
@@ -227,8 +262,9 @@ def reviewed_units(release_id, units, scope, evidence, draft_path, reuse_path):
         state = note["state"]
         d.require(state in ("corrected", "dismissed", "uncertain"), "invalid finding disposition")
         if ident not in findings:
-            d.require(state == "uncertain", "an unresolved verification finding must be disclosed")
-            verification_notes[ident] = note["note"]
+            d.require(state == "uncertain" or (state == "corrected" and retry is not None),
+                      "an unresolved verification finding must be disclosed or corrected in a verified retry")
+            verification_notes[ident] = note
             continue
         resolved.add(ident)
         unit_id = findings[ident]["sourceUnitId"]
@@ -240,51 +276,47 @@ def reviewed_units(release_id, units, scope, evidence, draft_path, reuse_path):
 
     correction = evidence["correction"]
     if correction is None:
-        d.require(not corrected and not evidence["verification"] and not verification_notes,
+        d.require(not corrected and not evidence["verification"] and not verification_notes and retry is None,
                   "missing correction or unexpected verification")
         return units, uncertainties
-    d.closed(correction, "sessionId input output", "correction receipt")
-    d.text(correction["sessionId"])
-    d.require(correction["sessionId"] not in sessions - {alignment_session},
-              "correction must preserve independent review")
-    sessions.add(correction["sessionId"])
-    correction_input = d.read(read_bound(correction["input"]))
-    d.closed(correction_input, "units findings", "targeted correction input")
-    selected = {row["sourceUnitId"] for row in correction_input["units"]}
-    flagged = {finding["sourceUnitId"] for finding in findings.values()}
-    d.require(corrected and corrected <= selected <= flagged
-              and correction_input["units"] == [row for row in units if row["sourceUnitId"] in selected]
-              and correction_input["findings"] == [finding for finding in findings.values()
-                                                   if finding["sourceUnitId"] in selected],
-              "correction input must bind exact flagged source, English and findings")
-    edits = english_by_id(d.read(read_bound(correction["output"])))
-    d.require(list(edits) == [row["sourceUnitId"] for row in units if row["sourceUnitId"] in corrected],
-              "targeted correction must cover only marked occurrences in source order")
-    revised = []
-    for row in units:
-        unit_id = row["sourceUnitId"]
-        if unit_id in edits:
-            d.require(edits[unit_id] != row["english"], "marked correction did not change translation")
-        revised.append({**row, "english": edits.get(unit_id, row["english"])})
+    revised = apply_correction(correction, units, findings, corrected, sessions, alignment_session)
     targets = [row for row in revised if row["sourceUnitId"] in corrected]
     checked = set()
-    disclosed = set()
+    disposed = set()
+    retry_findings = {}
     for receipt in evidence["verification"]:
         language, ids, remaining, _ = read_review(receipt, release_id, targets, sessions, outputs)
         d.require(language == "ar" and checked.isdisjoint(ids),
                   "corrected English needs independent Arabic verification")
         for finding in remaining:
             ident = finding["id"]
-            d.require(ident in verification_notes and ident not in disclosed,
+            d.require(ident in verification_notes and ident not in disposed,
                       "remaining verification finding needs correction or explicit disclosure")
-            disclosed.add(ident)
-            uncertainties[finding["sourceUnitId"]].append({
-                "category": "translation", "summary": verification_notes[ident],
-            })
+            disposed.add(ident)
+            note = verification_notes[ident]
+            if note["state"] == "corrected":
+                retry_findings[ident] = finding
+            else:
+                visible = {"category": "translation", "summary": note["note"]}
+                entries = uncertainties[finding["sourceUnitId"]]
+                if visible not in entries:
+                    entries.append(visible)
         checked.update(ids)
-    d.require(checked == corrected and disclosed == verification_notes.keys(),
+    d.require(checked == corrected and disposed == verification_notes.keys(),
               "corrected occurrence verification or uncertainty disclosure incomplete")
+
+    d.require(bool(retry_findings) == (retry is not None), "retry has no corresponding verification finding")
+    if retry is not None:
+        d.closed(retry, "correction verification", "targeted verification retry")
+        d.require("hostProof" in retry["correction"], "retry requires an observed correction result")
+        retried = {finding["sourceUnitId"] for finding in retry_findings.values()}
+        revised = apply_correction(retry["correction"], revised, retry_findings, retried, sessions)
+        superseded = [row for row in revised if row["sourceUnitId"] in retried]
+        language, ids, remaining, _ = read_review(retry["verification"], release_id, superseded, sessions, outputs)
+        d.require(language == "ar" and set(ids) == retried and not remaining,
+                  "retried occurrences must pass fresh Arabic verification")
     return revised, uncertainties
+
 
 def validate_formulas(row):
     english = row["english"]

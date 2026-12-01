@@ -80,10 +80,7 @@ class TranslationOnlyTests(unittest.TestCase):
         uncertainty = {"id": "verify-1", "sourceUnitId": "a", "locator": "edited",
                        "summary": "The antecedent remains ambiguous."}
 
-        def review(name, language, rows, findings, witness=None):
-            packet = artifact(name + "-packet", prepare.review_packet(release_id, rows, language, witness))
-            result = artifact(name + "-result", {"checkedUnitIds": [row["sourceUnitId"] for row in rows],
-                                                        "findings": findings})
+        def execution(name, packet, result):
             proof = artifact(name + "-proof", {
                 "threadId": name, "inputPath": packet["path"], "inputSha256": packet["sha256"],
                 "outputPath": result["path"], "outputSha256": result["sha256"],
@@ -100,21 +97,29 @@ class TranslationOnlyTests(unittest.TestCase):
             ])
             return {"sessionId": name, "input": packet, "output": result, "hostProof": proof}
 
+        def review(name, language, rows, findings, witness=None):
+            packet = artifact(name + "-packet", prepare.review_packet(release_id, rows, language, witness))
+            result = artifact(name + "-result", {"checkedUnitIds": [row["sourceUnitId"] for row in rows],
+                                                "findings": findings})
+            return execution(name, packet, result)
+
+        prior_uncertainty = {**uncertainty, "id": "ar-2"}
         evidence = {
             "version": 1,
             "origin": {"kind": "imported", "artifact": origin, "alignment": origin,
                        "reuse": original_reuse, "alignmentSessionId": "alignment"},
-            "reviews": [review("fidelity", "ar", units, [issue]),
+            "reviews": [review("fidelity", "ar", units, [issue, prior_uncertainty]),
                         review("english", "en", units, [], english),
                         review("urdu", "ur", units, [style], urdu)],
             "resolutions": [
                 {"findingId": "ar-1", "state": "corrected", "note": "Repaired the sense."},
+                {"findingId": "ar-2", "state": "uncertain", "note": uncertainty["summary"]},
                 {"findingId": "ur-1", "state": "dismissed", "note": "Preserve equivalent wording."},
                 {"findingId": "verify-1", "state": "uncertain", "note": uncertainty["summary"]},
             ],
             "correction": {
                 "sessionId": "editor",
-                "input": artifact("edit-request", {"units": units, "findings": [issue, style]}),
+                "input": artifact("edit-request", {"units": units, "findings": [issue, prior_uncertainty, style]}),
                 "output": artifact("edit", corrected),
             },
             "verification": [review("verify", "ar", [{**units[0], "english": "edited"}], [uncertainty])],
@@ -161,8 +166,32 @@ class TranslationOnlyTests(unittest.TestCase):
             validate()
         saved["output"] = prior_output
 
-        hosts["urdu"].rows.pop(1)
+        process_result = hosts["urdu"].rows.pop(1)
         with self.assertRaisesRegex(d.ReleaseError, "proof missing or repeated"):
+            validate()
+        hosts["urdu"].rows.insert(1, process_result)
+
+        second_issue = {"id": "verify-2", "sourceUnitId": "a", "locator": "edited",
+                        "summary": "The revision added an unsupported qualifier."}
+        evidence["resolutions"][2] = {"findingId": "ur-1", "state": "corrected", "note": "Fixed wording."}
+        evidence["resolutions"].append({"findingId": "verify-2", "state": "corrected",
+                                        "note": "Removed the qualifier."})
+        evidence["correction"]["output"] = artifact(
+            "two-edits", [*corrected, {"sourceUnitId": "b", "english": "second original edit"}]
+        )
+        first_pass = [{**units[0], "english": "edited"}, {**units[1], "english": "second original edit"}]
+        evidence["verification"] = [review("first-pass", "ar", first_pass, [uncertainty, second_issue])]
+        retry_receipt = execution("retry-writer",
+                                  artifact("retry-request", {"units": first_pass[:1], "findings": [second_issue]}),
+                                  artifact("retry-response", [{"sourceUnitId": "a", "english": "final edit"}]))
+        evidence["retry"] = {"correction": retry_receipt,
+                             "verification": review("retry-fresh", "ar", [{**first_pass[0], "english": "final edit"}], [])}
+        final, visible = validate()
+        self.assertEqual([row["english"] for row in final], ["final edit", "second original edit"])
+        self.assertEqual(visible["a"], [{"category": "translation", "summary": uncertainty["summary"]}])
+
+        evidence["retry"]["verification"] = review("retry-stale", "ar", first_pass[:1], [])
+        with self.assertRaisesRegex(d.ReleaseError, "input or explicit occurrence coverage mismatch"):
             validate()
 
         with self.assertRaisesRegex(d.ReleaseError, "does not cover every"):
