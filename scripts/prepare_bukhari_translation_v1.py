@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from pathlib import Path
+import json
 import re
 import sys
 
@@ -10,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts import bukhari_translation_release_v1 as release
 from scripts import release_distribution as d
+from scripts import translation_run_host_v1 as codex_host
 
 
 def source_rows(authority_path, release_id):
@@ -79,14 +81,90 @@ def review_packet(release_id, units, language, reference=None):
     }
 
 
-def read_review(receipt, release_id, units, used_sessions):
-    d.closed(receipt, "sessionId input output", "execution receipt")
+def validate_witness(scope, language, witness, ids):
+    d.closed(witness, "payload qualification", "qualified witness")
+    registered = scope["qualifiedWitnesses"].get(language)
+    d.require(registered is not None, "witness language not qualified for this scope")
+    payload, qualification = witness["payload"], witness["qualification"]
+    d.require(d.digest(payload) == registered["payloadSha256"]
+              and d.digest(qualification) == registered["qualificationSha256"],
+              "witness payload or qualification differs from reviewed binding")
+    if "locationsByUnit" in payload:
+        d.require(qualification["privateComparisonAllowed"] is True
+                  and qualification["referenceSha256"] == payload["excerpt"]["sha256"]
+                  and qualification["witnessId"] == payload["witnessId"],
+                  "private English comparison qualification mismatch")
+        blocks = {row["id"] for row in payload["blocks"] if row["text"].strip()}
+        coverage = {unit_id for unit_id, locators in payload["locationsByUnit"].items()
+                    if locators and all(locator in blocks for locator in locators)}
+    else:
+        d.require(payload["language"] == language
+                  and any(entry["language"] == language for entry in qualification["witnesses"].values()),
+                  "reference alignment language mismatch")
+        coverage = {row["sourceId"] for row in payload["sourceAlignment"] if row["referenceIds"]}
+    d.require(set(ids) <= coverage, "qualified witness does not cover every reviewed occurrence")
+
+
+def tool_processes(session, turn):
+    calls = set()
+    for kind, item in session.rows:
+        if kind != "response_item" or codex_host.turn_of(item) != turn:
+            continue
+        if item.get("type") == "custom_tool_call" and item.get("name") == "exec":
+            calls.add(item["call_id"])
+        if item.get("type") != "custom_tool_call_output" or item.get("call_id") not in calls:
+            continue
+        for content in item["output"]:
+            try:
+                process = codex_host.parse(content["text"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if isinstance(process, dict) and process.get("exit_code") == 0:
+                yield process
+
+
+def validate_host_proof(session_id, input_path, input_digest, output_path, output_digest, proof_ref):
+    proof_path = read_bound(proof_ref)
+    proof = d.read(proof_path)
+    d.require(proof["threadId"] == session_id and private_path(proof["inputPath"]) == input_path
+              and proof["inputSha256"] == input_digest and private_path(proof["outputPath"]) == output_path
+              and proof["outputSha256"] == output_digest, "worker proof does not bind the exact review")
+    session = codex_host.Session(session_id)
+    turn = next(iter(session.turns))
+    d.require(session.spawn and any(kind == "event_msg" and item.get("type") == "task_complete"
+                                    and item.get("turn_id") == turn for kind, item in session.rows),
+              "completed initial independent worker turn required")
+    matches = 0
+    for process in tool_processes(session, turn):
+        for line in process.get("output", "").splitlines():
+            try:
+                ledger = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(ledger, dict) or ledger.get("threadId") != session_id:
+                continue
+            if (ledger.get("reportSha256") == output_digest
+                and ledger.get("receiptSha256") == proof_ref["sha256"]
+                and private_path(ledger["report"]) == output_path
+                and private_path(ledger["receipt"]) == proof_path):
+                matches += 1
+    d.require(matches == 1, "exact review and proof missing or repeated in the worker host result")
+
+
+def read_review(receipt, release_id, units, used_sessions, used_outputs):
+    d.closed(receipt, "sessionId input output hostProof", "execution receipt")
     session = receipt["sessionId"]
     d.text(session)
     d.require(session not in used_sessions, "independent review session required")
     used_sessions.add(session)
-    packet = d.read(read_bound(receipt["input"]))
-    result = d.read(read_bound(receipt["output"]))
+    input_path = read_bound(receipt["input"])
+    output_path = read_bound(receipt["output"])
+    d.require(output_path not in used_outputs, "review verdict path reused across sessions")
+    used_outputs.add(output_path)
+    validate_host_proof(session, input_path, receipt["input"]["sha256"],
+                        output_path, receipt["output"]["sha256"], receipt["hostProof"])
+    packet = d.read(input_path)
+    result = d.read(output_path)
     d.closed(packet, "version releaseId language units reference", "review input")
     d.closed(result, "checkedUnitIds findings", "review result")
     ids = [row["sourceUnitId"] for row in packet["units"]]
@@ -117,18 +195,16 @@ def reviewed_units(release_id, units, reuse, scope, evidence, draft_path, reuse_
     d.require((read_bound(origin["reuse"]) if origin["reuse"] else None) == reuse_path,
               "historical English reuse binding differs")
     reviewed = defaultdict(set)
-    witness_languages = {}
     findings = {}
     alignment_session = origin["alignmentSessionId"]
     sessions = {alignment_session}
+    outputs = set()
     expected = {row["sourceUnitId"] for row in units}
     for receipt in evidence["reviews"]:
-        language, ids, new_findings, reference = read_review(receipt, release_id, units, sessions)
+        language, ids, new_findings, reference = read_review(receipt, release_id, units, sessions, outputs)
         if reference is not None:
             d.require(reviewed["ar"] == expected, "complete Arabic-first review required")
-            witness_digest = d.digest(reference)
-            d.require(witness_languages.setdefault(witness_digest, language) == language,
-                      "same witness attached under different language codes")
+            validate_witness(scope, language, reference, ids)
         d.require(reviewed[language].isdisjoint(ids), "overlapping accepted review coverage")
         reviewed[language].update(ids)
         for finding in new_findings:
@@ -191,7 +267,7 @@ def reviewed_units(release_id, units, reuse, scope, evidence, draft_path, reuse_
     checked = set()
     disclosed = set()
     for receipt in evidence["verification"]:
-        language, ids, remaining, _ = read_review(receipt, release_id, targets, sessions)
+        language, ids, remaining, _ = read_review(receipt, release_id, targets, sessions, outputs)
         d.require(language == "ar" and checked.isdisjoint(ids),
                   "corrected English needs independent Arabic verification")
         for finding in remaining:
@@ -283,6 +359,7 @@ def main():
     packet = commands.add_parser("packet")
     packet.add_argument("--language", default="ar")
     packet.add_argument("--reference", type=Path)
+    packet.add_argument("--qualification", type=Path)
     packet.add_argument("--ordinals", type=int, nargs=2, metavar=("START", "END"))
     proposal = commands.add_parser("proposal")
     proposal.add_argument("--review", type=Path, required=True)
@@ -297,11 +374,17 @@ def main():
     reuse = d.read(reuse_path) if reuse_path else []
     units = aligned_units(source, d.read(draft_path), reuse)
     if args.command == "packet":
-        witness = d.read(private_path(args.reference)) if args.reference else None
+        d.require(bool(args.reference) == bool(args.qualification),
+                  "reference and qualification are required together")
+        witness = ({"payload": d.read(private_path(args.reference)),
+                    "qualification": d.read(private_path(args.qualification))}
+                   if args.reference else None)
         if args.ordinals:
             first, last = args.ordinals
             units = [row for row in units if first <= row["sourceOrdinal"] <= last]
             d.require(units and len(units) == last - first + 1, "complete owned ordinal range required")
+        if witness is not None:
+            validate_witness(scope, args.language, witness, [row["sourceUnitId"] for row in units])
         write_new(args.out, review_packet(args.release, units, args.language, witness))
         return
 

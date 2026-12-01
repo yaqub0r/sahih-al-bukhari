@@ -40,17 +40,18 @@ separate narrator network.
 
 ## Private records and commands
 
-Store each exact input packet and result under ignored `.runtime/`. Use the
-actual session identifier observed in the host and bind input/output raw bytes
-by SHA-256. The producer checks file bindings, coverage and session separation.
-It relies on the operator to record actual execution and on reviewers for
-scholarly judgment. Preserve retries separately. Reference and review materials
-do not enter the distribution.
+Store each exact input packet and result under ignored `.runtime/`. The producer
+binds inputs and outputs by SHA-256 and checks the proof against a successful
+tool result in the completed initial turn of the actual spawned host session.
+Use a distinct output path for each independent review. Preserve retries
+separately. Reference and review materials stay private.
 
 Use the following command with paths to immutable private inputs. Pass
 `--ordinals START END` to the packet command if the review needs a smaller
-range. For the reference pass, add `--language en --reference WITNESS.json`
-or the relevant language code and witness file.
+range. For the reference pass, add `--language en --reference WITNESS.json
+--qualification QUALIFICATION.json` or the appropriate language code and files.
+The scoped registry pins the qualified witness and qualification JSON content.
+The producer requires the witness alignment to cover all requested occurrences.
 
 ```console
 python scripts/prepare_bukhari_translation_v1.py --release bukhari-through-two-eids-working-5 --authority AUTHORITY.json --draft ALIGNED.json --reuse ACCEPTED.json --out PACKET.json packet
@@ -59,8 +60,12 @@ python scripts/prepare_bukhari_translation_v1.py --release bukhari-through-two-e
 A worker returns one JSON object with `checkedUnitIds` in packet order and
 `findings`, an array of objects with globally distinct `id` and nonempty
 `sourceUnitId`, `locator` and `summary`. For each accepted pass, store the receipt
-`{sessionId, input, output}`. Each `input` and `output` is
-`{path, sha256}` and points to the exact private JSON artifact.
+`{sessionId, input, output, hostProof}`. The three artifact bindings are
+`{path, sha256}`. The worker checks the input hash and writes its own verdict and
+proof. The proof records `threadId`, `inputPath`, `inputSha256`, `outputPath`,
+and `outputSha256`. In the successful host tool result, print a JSON line with
+`threadId`, `report` and `reportSha256` for the verdict and `receipt` and
+`receiptSha256` for the proof. Print both absolute paths.
 
 The private review bundle has the following fields.
 
@@ -73,8 +78,8 @@ The private review bundle has the following fields.
 - `resolutions` contains `{findingId, state, note}` for each finding. States are
   `corrected`, `dismissed`, and `uncertain`. Uncertainty notes become public,
   so describe the text and avoid quoting the witness or identifying the session.
-- `correction` is null if no edits are needed. Otherwise it is a receipt with a
-  packet containing `units` (only the pre-edit review rows for the marked
+- `correction` is null if no edits are needed. Otherwise it contains
+  `{sessionId, input, output}`. The input packet contains `units` (only the pre-edit review rows for the marked
   occurrences in source order) and `findings` (all earlier findings on those
   occurrences in receipt order). Its output is an array of edited English rows.
 - `verification` contains the independent review receipts for the corrected

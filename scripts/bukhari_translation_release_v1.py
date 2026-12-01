@@ -36,7 +36,7 @@ def source_scope(release_id):
     d.require(release_id in registry["scopes"], "translation release scope not registered")
     scope = registry["scopes"][release_id]
     d.closed(scope, "title scopeDescription throughDivision predecessorReleaseId "
-             "predecessorRecordsSha256 numberedReportCount minimumReferenceLanguages requiredReuseSha256 draftOrigin draftArtifactSha256")
+             "predecessorRecordsSha256 numberedReportCount minimumReferenceLanguages requiredReuseSha256 draftOrigin draftArtifactSha256 qualifiedWitnesses")
     d.require(type(scope["minimumReferenceLanguages"]) is int and scope["minimumReferenceLanguages"] >= 2,
               "multilingual review requires at least two witness languages")
     if scope["requiredReuseSha256"] is not None:

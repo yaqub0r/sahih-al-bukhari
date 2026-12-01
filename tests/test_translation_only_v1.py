@@ -1,7 +1,9 @@
 """Targeted regressions for translation-only stage and distribution boundaries."""
 
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -51,26 +53,53 @@ class TranslationOnlyTests(unittest.TestCase):
         units = [{"sourceUnitId": "a", "arabic": "شاهد", "english": "draft", "formulas": []}]
         corrected = [{"sourceUnitId": "a", "english": "edited"}]
         origin = artifact("draft", draft)
+        english = {
+            "payload": {"locationsByUnit": {"a": ["heading"]}, "excerpt": {"sha256": "en-excerpt"},
+                        "witnessId": "en-witness", "blocks": [{"id": "heading", "text": "A heading"}]},
+            "qualification": {"privateComparisonAllowed": True, "referenceSha256": "en-excerpt",
+                              "witnessId": "en-witness"},
+        }
+        urdu = {
+            "payload": {"language": "ur", "sourceAlignment": [{"sourceId": "a", "referenceIds": ["title"]}]},
+            "qualification": {"witnesses": {"urdu": {"language": "ur"}}},
+        }
         scope = {"minimumReferenceLanguages": 2, "draftOrigin": "imported",
-                 "draftArtifactSha256": origin["sha256"]}
+                 "draftArtifactSha256": origin["sha256"], "qualifiedWitnesses": {
+                     language: {"payloadSha256": d.digest(witness["payload"]),
+                                "qualificationSha256": d.digest(witness["qualification"])}
+                     for language, witness in (("en", english), ("ur", urdu))
+                 }}
+        hosts = {}
         issue = {"id": "ar-1", "sourceUnitId": "a", "locator": "draft", "summary": "Fix the sense."}
         uncertainty = {"id": "verify-1", "sourceUnitId": "a", "locator": "edited",
                        "summary": "The antecedent remains ambiguous."}
 
         def review(name, language, rows, findings, witness=None):
-            return {
-                "sessionId": name,
-                "input": artifact(name + "-packet", prepare.review_packet(release_id, rows, language, witness)),
-                "output": artifact(name + "-result", {"checkedUnitIds": ["a"], "findings": findings}),
-            }
+            packet = artifact(name + "-packet", prepare.review_packet(release_id, rows, language, witness))
+            result = artifact(name + "-result", {"checkedUnitIds": ["a"], "findings": findings})
+            proof = artifact(name + "-proof", {
+                "threadId": name, "inputPath": packet["path"], "inputSha256": packet["sha256"],
+                "outputPath": result["path"], "outputSha256": result["sha256"],
+            })
+            observation = {"threadId": name, "report": result["path"], "reportSha256": result["sha256"],
+                           "receipt": proof["path"], "receiptSha256": proof["sha256"]}
+            process = {"exit_code": 0, "output": json.dumps(observation)}
+            meta = {"internal_chat_message_metadata_passthrough": {"turn_id": "initial"}}
+            hosts[name] = SimpleNamespace(spawn=True, turns={"initial": {}}, rows=[
+                ("response_item", {**meta, "type": "custom_tool_call", "name": "exec", "call_id": "tool-call"}),
+                ("response_item", {**meta, "type": "custom_tool_call_output", "call_id": "tool-call",
+                                   "output": [{"text": json.dumps(process)}]}),
+                ("event_msg", {"type": "task_complete", "turn_id": "initial"}),
+            ])
+            return {"sessionId": name, "input": packet, "output": result, "hostProof": proof}
 
         evidence = {
             "version": 1,
             "origin": {"kind": "imported", "artifact": origin, "alignment": origin,
                        "reuse": None, "alignmentSessionId": "alignment"},
             "reviews": [review("fidelity", "ar", units, [issue]),
-                        review("english", "en", units, [], ["witness in English"]),
-                        review("urdu", "ur", units, [], ["دوسری عبارت"])],
+                        review("english", "en", units, [], english),
+                        review("urdu", "ur", units, [], urdu)],
             "resolutions": [
                 {"findingId": "ar-1", "state": "corrected", "note": "Repaired the sense."},
                 {"findingId": "verify-1", "state": "uncertain", "note": uncertainty["summary"]},
@@ -84,7 +113,8 @@ class TranslationOnlyTests(unittest.TestCase):
         }
 
         def validate():
-            return prepare.reviewed_units(release_id, units, [], scope, evidence, Path(origin["path"]), None)
+            with patch.object(prepare.codex_host, "Session", side_effect=hosts.__getitem__):
+                return prepare.reviewed_units(release_id, units, [], scope, evidence, Path(origin["path"]), None)
 
         final, visible = validate()
         self.assertEqual(final[0]["english"], "edited")
@@ -97,9 +127,29 @@ class TranslationOnlyTests(unittest.TestCase):
         evidence["verification"][0]["sessionId"] = "editor"
         with self.assertRaisesRegex(d.ReleaseError, "independent"):
             validate()
-        evidence["reviews"].pop()
+        evidence["verification"][0]["sessionId"] = "verify"
+
+        saved = evidence["reviews"].pop()
         with self.assertRaisesRegex(d.ReleaseError, "complete multilingual"):
             validate()
+        fake = {"qualification": urdu["qualification"], "payload": {}}
+        evidence["reviews"].append(review("fake-urdu", "ur", units, [], fake))
+        with self.assertRaisesRegex(d.ReleaseError, "differs from reviewed binding"):
+            validate()
+        evidence["reviews"][-1] = saved
+
+        prior_output = saved["output"]
+        saved["output"] = evidence["reviews"][1]["output"]
+        with self.assertRaisesRegex(d.ReleaseError, "verdict path reused"):
+            validate()
+        saved["output"] = prior_output
+
+        hosts["urdu"].rows.pop(1)
+        with self.assertRaisesRegex(d.ReleaseError, "proof missing or repeated"):
+            validate()
+
+        with self.assertRaisesRegex(d.ReleaseError, "does not cover every"):
+            prepare.validate_witness(scope, "en", english, ["other-occurrence"])
 
     def test_ledger_preserves_missing_usage_and_disjoint_retry_view(self):
         snapshot = {"since": "start", "updated_at": "end", "tasks": [
