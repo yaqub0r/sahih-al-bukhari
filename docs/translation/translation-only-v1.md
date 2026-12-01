@@ -89,6 +89,12 @@ The private review bundle has the following fields.
   occurrences. Use the same Arabic packet format with final English on those
   rows. Usually there are no remaining findings. Give any genuine remaining
   uncertainty a new finding ID and an explicit `uncertain` disposition.
+- If the verifier finds an actionable defect, give it a new finding ID and a
+  `corrected` disposition. Add `retry` with `correction` and `verification`
+  receipts carrying host proof. The retry correction packet contains the
+  previously corrected text for the affected occurrences and the verifier's
+  actionable findings. Verify only the retry's changes in a fresh Arabic pass.
+  The first verification continues to bind the other corrected passages.
 
 Use `proposal --review REVIEW.json` in place of `packet` to prepare the final
 private projection. The producer checks the frozen authority and source order,

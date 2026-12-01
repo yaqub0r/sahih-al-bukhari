@@ -24,6 +24,14 @@ SUPPORTED_CONFIGS={
         'release/friday-source-admission-v1.json', 'release/friday-projections-v1.json',
         'release/proposals/bukhari-through-prayer-working-2.json',
     ),
+    'release/distribution-translation-v1.config.json': (
+        'release/translation-prefixes-v1.json',
+        'release/collection-source-admission.json',
+        'release/proposals/bukhari-through-fear-prayer-working-4.json',
+        'scripts/bukhari_release_adapter_v2.py',
+        'scripts/hadith_structure.py',
+        'scripts/release_distribution.py',
+    ),
 }
 
 

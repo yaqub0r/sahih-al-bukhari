@@ -13,6 +13,7 @@ on:
           - release/distribution-prefix-v1.config.json
           - release/distribution-friday-v1.config.json
           - release/distribution-fear-prayer-v1.config.json
+          - release/distribution-translation-v1.config.json
       repository_commit:
         description: Full reviewed main commit (40 lowercase hex characters)
         required: true
