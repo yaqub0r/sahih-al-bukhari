@@ -106,11 +106,11 @@ def main():
     existing=subprocess.run(['gh','api','repos/'+config['repository']+'/releases/tags/'+tag],capture_output=True,text=True)
     d.require(existing.returncode!=0 and 'HTTP 404' in existing.stderr,'release exists or state could not be verified')
     notes=work/'release-notes.md'
-    notes.write_text('Public-working release; **human-unreviewed** records: '+str(sum(r['humanReview']=='unreviewed' for r in proposal['records']))+'.\n\nOriginal English and project-authored structure/notes: '+proposal['rights']['originalContentLicense']+'. Source attribution, exclusions and accepted residual risks are in manifest.json. This does not grant third-party source rights or claim human scholarly approval or historical isnad authentication.\n\nWork scope: '+proposal['scope']['description']+'\n\nVerify the ZIP with the attached SHA-256 checksum. Protected validation run: https://github.com/'+config['repository']+'/actions/runs/'+a.validation_run_id+'\n',encoding='utf-8',newline='\n')
+    notes.write_text(d.release_notes(proposal,config['repository'],a.validation_run_id),encoding='utf-8',newline='\n')
     created=json.loads(run('gh','api','repos/'+config['repository']+'/git/refs','--method','POST','-f','ref=refs/tags/'+tag,'-f','sha='+a.commit))
     d.require(created.get('object',{}).get('sha')==a.commit,'new tag target mismatch; reconcile remote state')
     print('Exact-commit tag created; preserve it on any later failure: '+tag,flush=True)
-    run('gh','release','create',tag,str(archive),str(archive)+'.sha256','--repo',config['repository'],'--target',a.commit,'--verify-tag','--title',proposal['title'],'--notes-file',str(notes),'--draft','--prerelease')
+    run('gh','release','create',tag,str(archive),str(archive)+'.sha256','--repo',config['repository'],'--target',a.commit,'--verify-tag','--title',d.display_title(proposal['title']),'--notes-file',str(notes),'--draft','--prerelease')
     print('Draft created; preserve it if final publication fails: '+tag,flush=True)
     run('gh','release','edit',tag,'--repo',config['repository'],'--draft=false')
     actual=json.loads(run('gh','api','repos/'+config['repository']+'/releases/tags/'+tag))

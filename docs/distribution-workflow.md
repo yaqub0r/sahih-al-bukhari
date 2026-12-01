@@ -37,6 +37,9 @@ Human scholarly review, machine completion, publication authorization and
 canonical promotion remain separate. This first contract uses
 `canonicalPromotion: unused` and `releaseClass: public-working`.
 
+The reader presents review state in record details, without repeated status labels.
+See [review presentation](review-guidance.md#presentation).
+
 ## Adopt once
 
 1. Supply `release/distribution.config.json`: book/repository/contract identity,

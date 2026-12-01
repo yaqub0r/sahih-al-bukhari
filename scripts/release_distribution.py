@@ -198,11 +198,35 @@ def contextual_reader(record, records):
     return ''.join(parts)
 
 
+def display_title(title):
+    """Render legacy title annotations without changing the approved proposal."""
+    cleaned = re.sub(
+        r"\s*(?:\(\s*human[- ](?:unreviewed|reviewed)(?:\s+working release)?\s*\)"
+        r"|[—–-]\s*human[- ](?:unreviewed|reviewed)(?:\s+working release)?)\s*$",
+        "", title, flags=re.IGNORECASE,
+    ).strip()
+    return cleaned or title
+
+
+def release_notes(proposal, repository, validation_run_id):
+    count = len(proposal["records"])
+    noun = "record" if count == 1 else "records"
+    return (
+        f"Working release: {count:,} {noun}.\n\n"
+        + proposal['scope']['description'] + "\n\n"
+        + "Original English and project-authored structure/notes: "
+        + proposal['rights']['originalContentLicense']
+        + ". Source attribution, exclusions and accepted residual risks are in manifest.json.\n\n"
+        + "Verify the ZIP with the attached SHA-256 checksum. Protected validation run: "
+        + f"https://github.com/{repository}/actions/runs/{validation_run_id}\n"
+    )
+
+
 def reader(proposal):
-    parts=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html.escape(proposal['title'])+'</title><style>body{max-width:980px;margin:2rem auto;padding:0 1rem;font:17px/1.6 system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}section{border-top:1px solid #ccc;margin-top:2rem}.arabic{font-size:1.3em}</style>', '<h1>'+html.escape(proposal['title'])+'</h1>', '<p>Public-working release candidate. Human review is disclosed per record. Textual chains do not certify historical continuity.</p>', '<h2>Rights and source limits</h2><pre>'+html.escape(json.dumps({'rights':proposal['rights'],'sourceAuthority':proposal['sourceAuthority'],'scope':{k:v for k,v in proposal['scope'].items() if k!='includedUnitIds'}},ensure_ascii=False,sort_keys=True,indent=2))+'</pre>']
+    parts=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+html.escape(display_title(proposal['title']))+'</title><style>body{max-width:980px;margin:2rem auto;padding:0 1rem;font:17px/1.6 system-ui}pre{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}section{border-top:1px solid #ccc;margin-top:2rem}.arabic{font-size:1.3em}</style>', '<h1>'+html.escape(display_title(proposal['title']))+'</h1>', '<p>Working edition.</p>', '<details><summary>Edition and source details</summary><pre>'+html.escape(json.dumps({'rights':proposal['rights'],'sourceAuthority':proposal['sourceAuthority'],'scope':{k:v for k,v in proposal['scope'].items() if k!='includedUnitIds'}},ensure_ascii=False,sort_keys=True,indent=2))+'</pre></details>']
     indexed_records = {r['sourceUnitId']:r for r in proposal['records']}
     for r in proposal['records']:
-        parts+=['<section id="'+html.escape(r['sourceUnitId'],quote=True)+'"><h2>'+html.escape(r['sourceUnitId'])+'</h2><p>'+html.escape(r['humanReview'])+'</p>','<pre>'+html.escape(r['english'])+'</pre>','<pre class="arabic" lang="ar" dir="rtl">'+html.escape(r['arabic'])+'</pre>','<details><summary>Ordered structure and disclosed uncertainties</summary><pre>'+html.escape(json.dumps({k:v for k,v in r.items() if k not in ['arabic','english']},ensure_ascii=False,sort_keys=True,indent=2))+'</pre></details>'+contextual_reader(r,indexed_records)+'</section>']
+        parts+=['<section id="'+html.escape(r['sourceUnitId'],quote=True)+'"><h2>'+html.escape(r['sourceUnitId'])+'</h2>','<pre>'+html.escape(r['english'])+'</pre>','<pre class="arabic" lang="ar" dir="rtl">'+html.escape(r['arabic'])+'</pre>','<details><summary>Record details</summary><pre>'+html.escape(json.dumps({k:v for k,v in r.items() if k not in ['arabic','english']},ensure_ascii=False,sort_keys=True,indent=2))+'</pre></details>'+contextual_reader(r,indexed_records)+'</section>']
     return ('\n'.join(parts)+'</html>\n').encode('utf-8')
 
 def compile_files(proposal,config,schema,adapter,commit):
