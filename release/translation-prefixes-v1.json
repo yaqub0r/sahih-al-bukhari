@@ -22,12 +22,38 @@
           "qualificationSha256": "133e2d1cf7ce08e5bc6930a8bb035c2c573fe38706953dd95e049cc2a1d132fd"
         }
       }
+    },
+    "bukhari-through-witr-working-6": {
+      "title": "Sahih al-Bukhari through Witr",
+      "scopeDescription": "Partial release through source division 20, Witr.",
+      "throughDivision": 20,
+      "predecessorReleaseId": "bukhari-through-two-eids-working-5",
+      "predecessorRecordsSha256": "6daa130de9bffbb3b6793885007d020b42baaca3c9ff9f47338f720ac5d755f9",
+      "numberedReportCount": 960,
+      "minimumReferenceLanguages": 2,
+      "requiredReuseSha256": null,
+      "draftOrigin": "authored",
+      "draftArtifactSha256": "e76cadf66e2a575198c766195380089def4213010c5549efc769c219d0b15849",
+      "qualifiedWitnesses": {
+        "en": {
+          "payloadSha256": "0395bc67c6f7454b50fc716b3c81616fec29ce50adccf0f41ba6f05593cc9ea9",
+          "qualificationSha256": "db503371ebcd0e40daee34ed83805115dc5e3aa94660ce63576f101c235881ed"
+        },
+        "ur": {
+          "payloadSha256": "f3ec980a9126932c7a6f9e5cbebf51d52a4cf0f9baa23cd8562e616d7a801e2e",
+          "qualificationSha256": "abcfd2ef48b49b9f2d99fafa90f30a862cac4c5cd432de06b53dfa2c0bc21491"
+        }
+      }
     }
   },
   "admitted": {
     "bukhari-through-two-eids-working-5": {
       "proposalSha256": "4bad63d968c3fc5135733a0495a16b96a503f29a996b7e95d1d4a97f14900aa1",
       "privateEvidenceSha256": "c3ac13712b4ea378816a49d90cd4ca2914a5b97dc899a456c62093b8977e9077"
+    },
+    "bukhari-through-witr-working-6": {
+      "proposalSha256": "e670171ee9fc207907f062ddc719ded5defd1826b4de0594621b76388d455abc",
+      "privateEvidenceSha256": "2d6001afcc06985936f8a8ab3aedb8eaf342c5babaff73b0875fbca5d15e3cbe"
     }
   }
 }
