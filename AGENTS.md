@@ -3,9 +3,10 @@
 ## Ownership and scope
 
 This adopted repository owns the complete Sahih al-Bukhari English translation.
-Read docs/translation/bukhari-adoption.md and bukhari-source-decision.md alongside
-quality-workflow.md, agent-workflow.md and stage-contracts.md before source or
-translation changes. User authorization: text-only audit and independent English
+Read [the current translation-only workflow](docs/translation/translation-only-v1.md)
+and the [source decision](docs/translation/bukhari-source-decision.md) before
+source or translation changes. The original adoption and v1 stage contracts
+remain authoritative for their historical evidence and profiles. User authorization: text-only audit and independent English
 translation, intended commercial use, proportionate residual copyright risk
 accepted. Continue routine steps autonomously. Do not require scans.
 
@@ -39,13 +40,14 @@ retain long ī and ā. الإسناد: al-isnād, chain of transmission.
 
 ## Translation-only successor workflow
 
-Use [Translation-only workflow](docs/translation/translation-only-v1.md) for
-The Two Eids and subsequent translation-only scopes. Preserve the source order,
-Arabic text, headings, repetitions, printed labels, uncertainty and chains of
-transmission in the English prose. The owner selected independent Arabic and
-multilingual review with targeted correction for this deliverable. The separate
-narrator graph and the fixed v1 stage roster apply to their historical profiles
-and distribution contracts. Preserve their evidence and releases as issued.
+Start remaining scopes with [the maintained standalone workflow and Bukhari delivery path](docs/translation/translation-only-v1.md).
+Use Sol 6.2 at medium reasoning for the operator and fresh independent workers.
+Preserve source order, exact Arabic, headings, repetitions, printed labels,
+uncertainty and the transmission wording in the English prose. Reuse existing
+qualified witnesses where their edition and alignment cover the source, and run
+fresh independent Arabic fidelity, English and Urdu comparisons for new work.
+The separate narrator graph and fixed v1 stage roster belong to historical
+profiles. Preserve their evidence and releases as issued.
 
 ## Review-status presentation
 

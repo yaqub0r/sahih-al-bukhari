@@ -44,6 +44,20 @@
           "qualificationSha256": "abcfd2ef48b49b9f2d99fafa90f30a862cac4c5cd432de06b53dfa2c0bc21491"
         }
       }
+    },
+    "bukhari-through-eclipses-working-7": {
+      "title": "Sahih al-Bukhari through Eclipses",
+      "scopeDescription": "Partial release through source division 22, Eclipses.",
+      "fromDivision": 21,
+      "throughDivision": 22,
+      "predecessorReleaseId": "bukhari-through-witr-working-6",
+      "predecessorRecordsSha256": "9f3fce2af9cac94c271e89f706613ad40fac3e2743490599e499f83e6da9f226",
+      "numberedReportCount": 1017,
+      "standaloneManifestSha256": {
+        "21": "2f81cd0853a1a08d1ef572f72d9a4ea7b69bcec16d0037533646334bbeb66105",
+        "22": "0eb8d649eaa633d2d81c01c0d47f4267c675a78001014bff766e1c79a7748284"
+      },
+      "standaloneTemplateRevision": "4e2e39517e55d786fae0bfa56c0289a4aeb6e67a"
     }
   },
   "admitted": {
@@ -54,6 +68,10 @@
     "bukhari-through-witr-working-6": {
       "proposalSha256": "e670171ee9fc207907f062ddc719ded5defd1826b4de0594621b76388d455abc",
       "privateEvidenceSha256": "2d6001afcc06985936f8a8ab3aedb8eaf342c5babaff73b0875fbca5d15e3cbe"
+    },
+    "bukhari-through-eclipses-working-7": {
+      "proposalSha256": "d9e30b288c220c6dbcf086c3918795c7f235941873468d619a322bb23ff33283",
+      "privateEvidenceSha256": "8746feb925950da6e48d0293b6d4a1c2c1fba7953837f1f3e7c11efda46b2ecc"
     }
   }
 }
