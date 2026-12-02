@@ -1,5 +1,10 @@
 # Collection continuation and completed-remainder release
 
+This record preserves the original structured remainder plan. The
+[current translation-only workflow](translation/translation-only-v1.md) governs
+new scopes and cumulative successors. Its prose delivery preserves the chains
+of transmission. The separate graph stages below apply to the historical plan.
+
 The owner authorized translation of the entire remaining Sahih al-Bukhari
 collection with the same independent English and separate ordered-isnad
 workflow, autonomous routine delivery, and publication of the next working

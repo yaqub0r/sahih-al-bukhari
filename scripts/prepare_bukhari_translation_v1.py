@@ -349,18 +349,22 @@ def make_proposal(release_id, scope, predecessor, rows, uncertainties, origin, r
                             "The project's license covers original English and notes.",
         }
     prior = [release.projected_record(row) for row in predecessor["records"]]
-    section = f"source-division-{scope['throughDivision']:03d}"
+    frozen = d.read(release.ROOT / release.SOURCE)
+    sections = {
+        ordinal: f"source-division-{division['number']:03d}"
+        for division in frozen["sourceDivisions"][scope.get("fromDivision", scope["throughDivision"]) - 1:scope["throughDivision"]]
+        for ordinal in range(division["startOrdinal"], division["endOrdinal"] + 1)
+    }
     records = list(prior)
     for row in rows:
         validate_formulas(row)
         records.append({
             **{key: value for key, value in row.items() if key != "formulas"},
-            "bookSection": section,
+            "bookSection": sections[row["sourceOrdinal"]],
             "machineState": "agent_complete",
             "humanReview": "unreviewed",
             "uncertainties": uncertainties[row["sourceUnitId"]],
         })
-    frozen = d.read(release.ROOT / release.SOURCE)
     return {
         "version": 1,
         "releaseId": release_id,
@@ -402,6 +406,7 @@ def main():
     args = parser.parse_args()
 
     source, scope, predecessor = source_rows(private_path(args.authority), args.release)
+    d.require("standaloneManifestSha256" not in scope, "use the standalone release preparation command")
     draft_path = private_path(args.draft)
     reuse_path = private_path(args.reuse) if args.reuse else None
     reuse_digest = d.sha(reuse_path.read_bytes()) if reuse_path else None

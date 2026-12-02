@@ -1,11 +1,18 @@
 # Translation-only workflow
 
-The owner selected a bilingual translation and Sabiqah package for The Two Eids.
-Use the frozen Arabic authority and the supplied English draft. Independent
-Arabic fidelity review and multilingual comparison precede targeted correction.
-Retain the existing releases and their evidence under the contracts that issued
-them. The new contract carries transmission wording in the prose and omits the
-separate narrator network.
+Use the maintained [standalone private workflow](https://github.com/yaqub0r/book-repository-template/blob/main/docs/translation/standalone-private.md)
+for remaining divisions and the [cumulative release bridge](#accepted-standalone-deliveries)
+for public delivery. The approved method uses GPT-6.2 Sol at medium reasoning
+for the operator and independent workers. Retain the exact frozen Arabic and
+canonical occurrence inventory. Compare the draft independently with the Arabic
+and with qualified English and Urdu witnesses. Reuse qualified witness artifacts
+when their edition, coverage and source alignment fit the new scope. Each new
+scope still gets fresh independent checks and targeted changed-row verification.
+Preserve narration chains in the English prose and keep working evidence private.
+
+The following draft, witness and receipt commands document the earlier
+adopter-native preparation path used for The Two Eids and Witr. Keep those
+releases and their evidence under the contracts that issued them.
 
 ## Draft and review
 
@@ -138,3 +145,36 @@ and targeted corrections. Accuracy reviews remain identifiable in overhead.
 Compare measured Two Eids results with the prior attempt before transferring
 the workflow to the parent template. Record actual completed scope and any
 coverage gaps with the totals.
+
+
+## Accepted standalone deliveries
+
+A standalone scope may register several contiguous new divisions under the
+same cumulative translation contract. Set `fromDivision` and `throughDivision`
+to the whole-division bounds and pin the accepted standalone manifest for each
+new division in `standaloneManifestSha256`. Pin the reviewed template commit in
+`standaloneTemplateRevision`. The compiler checks the predecessor
+digest and its exact boundary, the frozen source through the final division, and
+the admitted public proposal digest.
+
+Use `scripts/prepare_bukhari_standalone_release_v1.py` to prepare a private
+proposal. Pass `--template` to the clean canonical template checkout, `--release` to
+the registered release ID, and `--authority`, `--inputs`, `--out` and `--evidence` to
+private runtime files. The command reconstructs the producer's current sealed
+delivery and validates it against the registered manifest and frozen Arabic.
+The version-1 inputs list the ordered `books` as `{division, run, alignment}`.
+Each alignment groups `{unitId, occurrences, uncertaintyTargets}`. Each occurrence
+binds its canonical `sourceUnitId` to the exclusive `englishEnd` UTF-8 byte offset
+within the accepted unit. The first segment starts at zero. Every English byte
+is covered once. The projection removes only the repeated printed report label
+and outer whitespace. Targets bind accepted notes in their original order to
+specific occurrences in the corresponding unit.
+
+When a separate source review of already accepted wording establishes additional
+uncertainty without prose edits, `--supplemental-review` accepts its private
+execution receipt. The receipt binds the exact baseline manifest, checked
+Arabic and English, private lead hashes, and a completed independent worker
+turn. Actionable findings hold that review. Before public admission, independently
+verify the exact proposal and review evidence, including any grouped boundaries
+that need scholarly judgment. Preparation leaves rights pending. Use the normal
+protected publication process for the reviewed successor.

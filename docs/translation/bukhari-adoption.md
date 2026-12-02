@@ -1,5 +1,11 @@
 # Bukhari adoption, version 1
 
+This record describes the original structured adoption. For remaining scopes,
+follow [the current translation-only workflow](translation-only-v1.md). Its
+standalone method and independent English and Urdu comparisons supersede the
+initial execution method and witness settings below. Later scoped distribution
+decisions govern publication.
+
 ## Authorized deliverable and checkpoints
 
 The objective is the complete English translation, including headings, chains,
@@ -30,7 +36,7 @@ with complete scholarly audit. Uncertain formula referents require correction or
 an explicit hold before admitting the affected scope. Preserve exact Arabic
 formula occurrences in English as required by the generic contract.
 
-## Execution methods and evidence
+## Historical execution methods and evidence
 
 Use the adopted method, openai / gpt-6.1-sol / low, for coordinator
 and separately launched first-turn workers, with forkTurns none. This adoption

@@ -35,19 +35,34 @@ def source_scope(release_id):
               "unsupported translation prefix policy")
     d.require(release_id in registry["scopes"], "translation release scope not registered")
     scope = registry["scopes"][release_id]
-    d.closed(scope, "title scopeDescription throughDivision predecessorReleaseId "
-             "predecessorRecordsSha256 numberedReportCount minimumReferenceLanguages requiredReuseSha256 draftOrigin draftArtifactSha256 qualifiedWitnesses")
-    d.require(type(scope["minimumReferenceLanguages"]) is int and scope["minimumReferenceLanguages"] >= 2,
-              "multilingual review requires at least two witness languages")
-    if scope["requiredReuseSha256"] is not None:
-        d.hexsha(scope["requiredReuseSha256"])
-    d.require(scope["draftOrigin"] in ("imported", "authored"), "invalid registered draft origin")
-    if scope["draftArtifactSha256"] is not None:
-        d.hexsha(scope["draftArtifactSha256"])
+    common = "title scopeDescription throughDivision predecessorReleaseId predecessorRecordsSha256 numberedReportCount"
+    standalone = "standaloneManifestSha256" in scope
+    if standalone:
+        d.closed(scope, common + " fromDivision standaloneManifestSha256 standaloneTemplateRevision",
+                 "standalone translation scope")
+        d.hexsha(scope["standaloneTemplateRevision"], 40)
+    else:
+        d.closed(scope, common + " minimumReferenceLanguages requiredReuseSha256 "
+                 "draftOrigin draftArtifactSha256 qualifiedWitnesses", "translation scope")
+        d.require(type(scope["minimumReferenceLanguages"]) is int and scope["minimumReferenceLanguages"] >= 2,
+                  "multilingual review requires at least two witness languages")
+        if scope["requiredReuseSha256"] is not None:
+            d.hexsha(scope["requiredReuseSha256"])
+        d.require(scope["draftOrigin"] in ("imported", "authored"), "invalid registered draft origin")
+        if scope["draftArtifactSha256"] is not None:
+            d.hexsha(scope["draftArtifactSha256"])
     full = d.read(ROOT / SOURCE)
     through = scope["throughDivision"]
     d.require(type(through) is int and 1 < through <= len(full["sourceDivisions"]),
               "invalid source division")
+    start = scope["fromDivision"] if standalone else through
+    d.require(type(start) is int and 1 < start <= through, "invalid starting source division")
+    if standalone:
+        manifests = scope["standaloneManifestSha256"]
+        d.require(isinstance(manifests, dict) and set(manifests) == {str(i) for i in range(start, through + 1)},
+                  "each new source division requires a registered standalone manifest")
+        for digest in manifests.values():
+            d.hexsha(digest)
     divisions = full["sourceDivisions"][:through]
     d.require([division["number"] for division in divisions] == list(range(1, through + 1)),
               "incomplete source division prefix")
@@ -59,8 +74,8 @@ def source_scope(release_id):
     d.require(d.sha(b"".join(d.canonical(row) + b"\n" for row in previous))
               == scope["predecessorRecordsSha256"], "immutable published predecessor digest mismatch")
     total = divisions[-1]["endOrdinal"]
-    d.require(len(previous) == divisions[-1]["startOrdinal"] - 1 and total > len(previous),
-              "exactly one complete new source division required")
+    d.require(len(previous) == divisions[start - 1]["startOrdinal"] - 1 and total > len(previous),
+              "exact predecessor across the registered complete division boundary required")
     units = full["sourceUnits"][:total]
     d.require(sum(unit["printedHadithNumber"] is not None for unit in units) == scope["numberedReportCount"],
               "frozen numbered report count differs from registered scope")
