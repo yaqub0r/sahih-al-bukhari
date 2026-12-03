@@ -58,7 +58,7 @@ def english_piece(raw, row):
     segment = raw.decode("utf-8").strip()
     number = row["printedHadithNumber"]
     if number is not None:
-        match = re.match(rf"{number}[ \t]*\r?\n+", segment)
+        match = re.match(rf"{number}(?:[ \t]*\r?\n+|\. (?=\S))", segment)
         d.require(match is not None, "exact printed report label required at the English segment boundary")
         segment = segment[match.end():].strip()
     d.text(segment)
