@@ -47,6 +47,27 @@ class StandaloneProjectionTests(unittest.TestCase):
             "c": [{"category": "translation", "summary": "The original leaves this unstated."}],
         })
 
+    def test_inline_report_label_preserves_prose_and_grouped_boundaries(self):
+        self.rows[0]["english"] = self.rows[0]["english"].replace("42\n", "42. ")
+        for assignment in self.alignment[0]["occurrences"][1:]:
+            assignment["englishEnd"] += 1
+
+        projected, uncertainties = self.project()
+        self.assertEqual([row["sourceUnitId"] for row in projected], ["a", "b", "c"])
+        self.assertEqual([row["english"] for row in projected],
+                         ["Heading", "Narrator's text.", "Compiler’s annotation."])
+        self.assertEqual(uncertainties, {
+            "a": [], "b": [],
+            "c": [{"category": "translation", "summary": "The original leaves this unstated."}],
+        })
+
+    def test_inline_report_requires_exact_number_separator_and_prose(self):
+        for segment in (b"43. Text", b"420. Text", b"042. Text", b"42.Text", b"42: Text",
+                        b"42.\tText", b"42.  Text", b"42. \nText", b"42. "):
+            with self.subTest(segment=segment):
+                with self.assertRaisesRegex(d.ReleaseError, "English segment boundary"):
+                    bridge.english_piece(segment, self.source[1])
+
     def test_wrong_source_label_order_or_note_target_holds_projection(self):
         original = self.rows[0]["source"]
         self.rows[0]["source"] = original.replace("42", "43")
