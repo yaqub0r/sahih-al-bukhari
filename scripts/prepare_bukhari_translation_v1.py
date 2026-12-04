@@ -318,16 +318,18 @@ def reviewed_units(release_id, units, scope, evidence, draft_path, reuse_path):
     return revised, uncertainties
 
 
-def validate_formulas(row):
+def validate_formulas(row, source_prefixes=None):
     english = row["english"]
     cursor = 0
-    for formula in row["formulas"]:
-        match = re.compile(r"(?<!\w)" + re.escape(formula) + r"(?![\w\u064b-\u065f\u0670])").search(english, cursor)
+    prefixes = source_prefixes if source_prefixes is not None else [""] * len(row["formulas"])
+    for formula, prefix in zip(row["formulas"], prefixes, strict=True):
+        spelling = re.escape(prefix) + ("?" if prefix == "و" else "") + re.escape(formula)
+        match = re.compile(r"(?<!\w)" + spelling + r"(?![\w\u064b-\u065f\u0670])").search(english, cursor)
         d.require(match is not None, "frozen source formula omitted or changed: " + row["sourceUnitId"])
         cursor = match.end()
 
 
-def make_proposal(release_id, scope, predecessor, rows, uncertainties, origin, rights=None):
+def make_proposal(release_id, scope, predecessor, rows, uncertainties, origin, rights=None, *, formula_prefixes=None):
     source_authority = dict(predecessor["sourceAuthority"])
     attribution = ("Classical Arabic by Muhammad ibn Ismail al-Bukhari, transcribed by OpenITI "
                    "as JK000110 at the pinned revision. Working English by the Sahih al-Bukhari project.")
@@ -357,7 +359,7 @@ def make_proposal(release_id, scope, predecessor, rows, uncertainties, origin, r
     }
     records = list(prior)
     for row in rows:
-        validate_formulas(row)
+        validate_formulas(row, (formula_prefixes or {}).get(row["sourceUnitId"]))
         records.append({
             **{key: value for key, value in row.items() if key != "formulas"},
             "bookSection": sections[row["sourceOrdinal"]],

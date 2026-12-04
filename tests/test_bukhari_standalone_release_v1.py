@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from scripts import bukhari_translation_release_v1 as release
 from scripts import prepare_bukhari_standalone_release_v1 as bridge
+from scripts import prepare_bukhari_translation_v1 as prepare
 from scripts import release_distribution as d
 
 
@@ -93,6 +94,71 @@ class StandaloneProjectionTests(unittest.TestCase):
         self.rows[0]["english"] = original + "\n"
         with self.assertRaisesRegex(d.ReleaseError, "unassigned accepted English bytes"):
             self.project()
+
+    def test_formula_matching_accepts_only_the_exact_source_attached_prefix(self):
+        phrase = "سبح الله"
+        cases = [
+            ("وسبح الله", "He said (وسبح الله).", True),
+            ("يسبح الله", "He said (يسبح الله).", True),
+            ("وسبح الله", "He said (سبح الله).", True),
+            ("سبح الله", "He said (وسبح الله).", False),
+            ("يسبح الله", "He said (وسبح الله).", False),
+            ("يسبح الله", "He said (سبح الله).", False),
+            ("وسبح الله", "He said (موسبح الله).", False),
+            ("موسبح الله", "He said (موسبح الله).", False),
+            ("وسبح الله", "He said (وسبح اللهُ).", False),
+        ]
+        for arabic, english, accepted in cases:
+            with self.subTest(arabic=arabic, english=english):
+                start = arabic.index(phrase)
+                source = [{"arabic": arabic, "formulaSpans": [{"start": start, "end": len(arabic)}]}]
+                row = {"sourceOrdinal": 1, "sourceUnitId": "synthetic", "formulas": [phrase], "english": english}
+                prefixes = bridge.frozen_formula_prefixes(source, [row])
+                self.assertEqual(not bridge.formula_findings([row], prefixes), accepted)
+
+    def test_attached_formula_still_needs_every_occurrence_in_source_order(self):
+        arabic = "وسبح الله ثم رضي الله ثم وسبح الله"
+        phrases = ("سبح الله", "رضي الله", "سبح الله")
+        first, second, third = arabic.index(phrases[0]), arabic.index(phrases[1]), arabic.rindex(phrases[2])
+        source = [{"arabic": arabic, "formulaSpans": [
+            {"start": offset, "end": offset + len(phrase)}
+            for offset, phrase in zip((first, second, third), phrases, strict=True)
+        ]}]
+        row = {"sourceOrdinal": 1, "sourceUnitId": "synthetic", "formulas": phrases}
+        prefixes = bridge.frozen_formula_prefixes(source, [row])
+        for english, accepted in [
+            ("(وسبح الله), then (رضي الله), then (وسبح الله).", True),
+            ("(رضي الله), then (وسبح الله), then (وسبح الله).", False),
+            ("(وسبح الله), then (رضي الله).", False),
+        ]:
+            with self.subTest(english=english):
+                self.assertEqual(not bridge.formula_findings([{**row, "english": english}], prefixes), accepted)
+
+    def test_formula_source_review_binds_receipt_and_excludes_only_exact_flagged_spans(self):
+        row = {"sourceOrdinal": 1, "sourceUnitId": "a", "formulas": ["أ", "ب"], "english": "Text (أ)."}
+        frozen = [{"formulaSpans": [{"start": 0, "end": 1}, {"start": 2, "end": 3}]}]
+        findings = bridge.formula_findings([row], {"a": ["", ""]})
+        packet = {"version": 1, "releaseId": "synthetic", "units": [{**row, **frozen[0]}]}
+        report = {"checkedUnitIds": ["a"], "exclusions": [
+            {"sourceUnitId": "a", "formulaIndex": 1, "rationale": "A synthetic narrative verb."},
+        ]}
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            input_path, output_path, receipt_path = (root / name for name in ("input", "output", "receipt"))
+            input_path.write_text(json.dumps(packet), encoding="utf-8")
+            output_path.write_text(json.dumps(report), encoding="utf-8")
+            receipt_path.write_text(json.dumps({
+                "sessionId": "reviewer", "input": {"path": str(input_path), "sha256": d.sha(input_path.read_bytes())},
+                "output": {"path": str(output_path), "sha256": d.sha(output_path.read_bytes())}, "hostProof": {},
+            }), encoding="utf-8")
+            with patch.object(prepare, "private_path", side_effect=Path), patch.object(prepare, "validate_host_proof"):
+                excluded = bridge.classify_formula_spans(receipt_path, "synthetic", frozen, [row], findings, set())
+                self.assertEqual(bridge.applicable_formulas(row, excluded)["formulas"], ["أ"])
+                self.assertEqual(row["formulas"], ["أ", "ب"])
+                with self.assertRaisesRegex(d.ReleaseError, "exact release"):
+                    bridge.classify_formula_spans(receipt_path, "wrong", frozen, [row], findings, set())
+                with self.assertRaisesRegex(d.ReleaseError, "flagged occurrences"):
+                    bridge.classify_formula_spans(receipt_path, "synthetic", frozen, [row], {}, set())
 
     def test_new_scope_requires_exact_predecessor_and_every_new_division(self):
         with TemporaryDirectory() as temporary:

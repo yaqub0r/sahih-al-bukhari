@@ -114,10 +114,11 @@ schema and generates the canonical five-file archive.
 The contract ID is `sahih-al-bukhari-translation-distribution-1`.
 Its record schema lives in
 [translation-record.schema.json](../../contracts/distribution-translation-v1/translation-record.schema.json).
-The archive contains the ordered cumulative prefix through division 19, with
-1,669 source occurrences and 946 occurrences carrying a printed report label.
-Earlier records retain their exact bilingual text, source identifiers and review
-state. Their record-level uncertainty summaries remain visible. Earlier
+The [complete-collection proposal](../decisions/bukhari-complete-collection-working-8.md)
+covers all 100 source divisions and 12,059 occurrences, including 7,129
+occurrences carrying a printed report label. It preserves the earlier
+through-Eclipses records, including their bilingual text, source identifiers
+and review state, and retains record-level uncertainty summaries. Earlier
 graph-rich releases remain available under their own manifests.
 
 Use [distribution workflow](../distribution-workflow.md) for archive and
@@ -178,3 +179,25 @@ turn. Actionable findings hold that review. Before public admission, independent
 verify the exact proposal and review evidence, including any grouped boundaries
 that need scholarly judgment. Preparation leaves rights pending. Use the normal
 protected publication process for the reviewed successor.
+
+A standalone package may need targeted correction to preserve the source's
+invocations and honorifics in the cumulative contract. The bridge checks their
+count and sequence. It accepts an exact source-attested attached wāw at a word
+boundary and requires the imperfect yāʾ when the source attests it. When a
+frozen candidate span is ordinary prose or part of a translated quotation, an
+independent Arabic reviewer can qualify that exact span with a source-grounded
+rationale. Use `--formula-source-review` with a host-bound receipt whose input
+binds the release, exact flagged rows, and frozen offsets. The source review
+report lists all checked unit IDs and exclusions by zero-based span index.
+This preserves the frozen authority and the English that conveys those spans.
+
+For a remaining mismatch, run private preparation with
+`--formula-packet` to write only the affected source and accepted English rows.
+Check each finding against its source context before editing. Collect independent
+host-bound correction and Arabic verification receipts as above. Verification
+includes the final wording and the affected occurrences' existing reader notes.
+Use `--formula-correction` with a private object containing `version: 1`,
+`correction` and `verification` to bind both receipts. The bridge applies
+corrections only to the exact flagged rows and leaves sealed packages and their
+reader notes unchanged. The private admission evidence binds the correction
+receipt digest.
