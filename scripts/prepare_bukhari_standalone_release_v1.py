@@ -161,6 +161,107 @@ def apply_supplemental_review(review_path, release_id, packages, projected, unce
         d.require(entry not in uncertainties[unit_id], "duplicate uncertainty")
         uncertainties[unit_id].append(entry)
 
+def frozen_formula_prefixes(authority_units, rows):
+    prefixes = {}
+    for row in rows:
+        original = authority_units[row["sourceOrdinal"] - 1]
+        arabic = original["arabic"]
+        variants = []
+        for span in original["formulaSpans"]:
+            # A frozen span can begin just after a coordinating wāw or an imperfect yāʾ.
+            before = arabic[:span["start"]]
+            prefix = before[-1:]
+            variants.append(prefix if prefix in ("و", "ي") and not re.search(r"[\w\u064b-\u065f\u0670][وي]$", before) else "")
+        prefixes[row["sourceUnitId"]] = variants
+    return prefixes
+
+
+def formula_findings(projected, prefixes):
+    findings = {}
+    for row in projected:
+        unit_id = row["sourceUnitId"]
+        try:
+            prepare.validate_formulas(row, prefixes[unit_id])
+        except d.ReleaseError:
+            finding_id = "frozen-formula-" + unit_id
+            findings[finding_id] = {
+                "id": finding_id,
+                "sourceUnitId": unit_id,
+                "locator": "Frozen source formula sequence",
+                "summary": "Check each attested formula against the Arabic and restore missing, "
+                           "changed or misplaced wording at the corresponding location.",
+            }
+    return findings
+
+
+def classify_formula_spans(path, release_id, authority_units, projected, findings, sessions):
+    receipt = d.read(path)
+    d.closed(receipt, "sessionId input output hostProof", "source span classification receipt")
+    input_path = prepare.read_bound(receipt["input"])
+    output_path = prepare.read_bound(receipt["output"])
+    prepare.validate_host_proof(
+        receipt["sessionId"], input_path, receipt["input"]["sha256"],
+        output_path, receipt["output"]["sha256"], receipt["hostProof"],
+    )
+    sessions.add(receipt["sessionId"])
+    packet = d.read(input_path)
+    d.closed(packet, "version releaseId units", "source span classification packet")
+    d.require(type(packet["version"]) is int and packet["version"] == 1 and packet["releaseId"] == release_id,
+              "source span classification requires the exact release")
+    ids = [row["sourceUnitId"] for row in packet["units"]]
+    flagged = {finding["sourceUnitId"] for finding in findings.values()}
+    expected = [{**row, "formulaSpans": authority_units[row["sourceOrdinal"] - 1]["formulaSpans"]}
+                for row in projected if row["sourceUnitId"] in ids]
+    d.require(ids and set(ids) <= flagged and packet["units"] == expected,
+              "source span classification must bind exact and ordered flagged occurrences")
+
+    report = d.read(output_path)
+    d.closed(report, "checkedUnitIds exclusions", "source span classification report")
+    d.require(report["checkedUnitIds"] == ids and isinstance(report["exclusions"], list) and report["exclusions"],
+              "independent source span classification omitted coverage or exclusions")
+    span_counts = {row["sourceUnitId"]: len(row["formulaSpans"]) for row in expected}
+    excluded = {}
+    for item in report["exclusions"]:
+        d.closed(item, "sourceUnitId formulaIndex rationale", "qualified non-formula span")
+        unit_id = item["sourceUnitId"]
+        index = item["formulaIndex"]
+        d.require(unit_id in span_counts and type(index) is int and 0 <= index < span_counts[unit_id],
+                  "non-formula classification must identify one exact frozen span")
+        found = excluded.setdefault(unit_id, set())
+        d.require(index not in found, "duplicate source span classification")
+        d.text(item["rationale"])
+        found.add(index)
+    return excluded
+
+
+def applicable_formulas(row, excluded):
+    return {**row, "formulas": [formula for index, formula in enumerate(row["formulas"])
+                               if index not in excluded.get(row["sourceUnitId"], ())]}
+
+
+def apply_formula_correction(path, release_id, projected, uncertainties, findings, changed, excluded, sessions):
+    receipts = d.read(path)
+    d.closed(receipts, "version correction verification", "standalone formula correction")
+    d.require(type(receipts["version"]) is int and receipts["version"] == 1,
+              "unsupported standalone formula correction version")
+    correction = receipts["correction"]
+    d.closed(correction, "sessionId input output hostProof", "authenticated formula correction")
+    packet = d.read(prepare.read_bound(correction["input"]))
+    selected = {row["sourceUnitId"] for row in packet["units"]}
+    initially_flagged = {finding["sourceUnitId"] for finding in findings.values()}
+    d.require(selected in (changed, initially_flagged),
+              "author input must cover the exact current or pre-classification findings")
+    revised = prepare.apply_correction(correction, projected, findings, changed, sessions)
+    review_rows = [{**applicable_formulas(row, excluded), "uncertainties": uncertainties[row["sourceUnitId"]]}
+                   for row in revised if row["sourceUnitId"] in changed]
+    language, ids, open_findings, _ = prepare.read_review(
+        receipts["verification"], release_id, review_rows, sessions, set(),
+    )
+    d.require(language == "ar" and ids == [row["sourceUnitId"] for row in review_rows]
+              and not open_findings, "corrected standalone rows require complete fresh Arabic verification")
+    return revised
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", required=True)
@@ -168,11 +269,16 @@ def main():
     parser.add_argument("--template", type=Path, required=True)
     parser.add_argument("--inputs", type=Path, required=True)
     parser.add_argument("--supplemental-review", type=Path)
+    parser.add_argument("--formula-source-review", type=Path)
+    formula_options = parser.add_mutually_exclusive_group()
+    formula_options.add_argument("--formula-packet", type=Path)
+    formula_options.add_argument("--formula-correction", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     args = parser.parse_args()
 
-    source, scope, previous = prepare.source_rows(prepare.private_path(args.authority), args.release)
+    authority = prepare.private_path(args.authority)
+    source, scope, previous = prepare.source_rows(authority, args.release)
     d.require("standaloneManifestSha256" in scope, "standalone release scope required")
     input_path = prepare.private_path(args.inputs)
     input_raw = input_path.read_bytes()
@@ -206,7 +312,44 @@ def main():
         apply_supplemental_review(path, args.release, packages, projected, uncertainties)
         supplemental = d.sha(path.read_bytes())
 
-    proposal = prepare.make_proposal(args.release, scope, previous, projected, uncertainties, "standalone")
+    authority_units = d.read(authority)["units"]
+    prefixes = frozen_formula_prefixes(authority_units, projected)
+    findings = formula_findings(projected, prefixes)
+    sessions, excluded, formula_evidence = set(), {}, {}
+    if args.formula_source_review:
+        source_review = prepare.private_path(args.formula_source_review)
+        excluded = classify_formula_spans(source_review, args.release, authority_units, projected, findings, sessions)
+        formula_evidence["formulaSourceReviewSha256"] = d.sha(source_review.read_bytes())
+
+    applicable_prefixes = {
+        unit_id: [prefix for index, prefix in enumerate(variants) if index not in excluded.get(unit_id, ())]
+        for unit_id, variants in prefixes.items()
+    }
+    applicable_rows = [applicable_formulas(row, excluded) for row in projected]
+    applicable_findings = formula_findings(applicable_rows, applicable_prefixes) if excluded else findings
+    if args.formula_packet:
+        d.require(applicable_findings, "no formula findings need a correction packet")
+        changed = {finding["sourceUnitId"] for finding in applicable_findings.values()}
+        prepare.write_new(args.formula_packet, {
+            "units": [row for row in projected if row["sourceUnitId"] in changed],
+            "findings": list(applicable_findings.values()),
+        })
+        return
+    d.require(bool(applicable_findings) == bool(args.formula_correction),
+              "verified correction is required exactly when the projected rows have formula findings")
+    if applicable_findings:
+        correction_path = prepare.private_path(args.formula_correction)
+        changed = {finding["sourceUnitId"] for finding in applicable_findings.values()}
+        revised = apply_formula_correction(
+            correction_path, args.release, projected, uncertainties, findings, changed, excluded, sessions,
+        )
+        applicable_rows = [applicable_formulas(row, excluded) for row in revised]
+        formula_evidence["formulaCorrectionSha256"] = d.sha(correction_path.read_bytes())
+
+    proposal = prepare.make_proposal(
+        args.release, scope, previous, applicable_rows, uncertainties, "standalone",
+        formula_prefixes=applicable_prefixes,
+    )
     config = d.read(release.ROOT / release.CONFIG)
     schema, _ = d.load_contract(release.ROOT, config)
     d.validate_proposal(proposal, config, schema, prepare.PrivateCandidate)
@@ -218,6 +361,7 @@ def main():
         "authoritySha256": d.sha(prepare.private_path(args.authority).read_bytes()),
         "inputsSha256": d.sha(input_raw),
         "supplementalReviewSha256": supplemental,
+        **formula_evidence,
         "packages": packages,
         "predecessorRecordsSha256": scope["predecessorRecordsSha256"],
         "proposalSha256": d.digest(proposal),
