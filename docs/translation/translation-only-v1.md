@@ -1,8 +1,10 @@
 # Translation-only workflow
 
 Use the maintained [standalone private workflow](https://github.com/yaqub0r/book-repository-template/blob/main/docs/translation/standalone-private.md)
-for remaining divisions and the [cumulative release bridge](#accepted-standalone-deliveries)
-for public delivery. The approved method uses GPT-6.2 Sol at medium reasoning
+for authorized translation changes and the [cumulative release bridge](#accepted-standalone-deliveries)
+for private projection and public delivery. Start with the
+[complete collection handover](../collection-handover.md) for the issued
+baseline and maintenance process. The approved method uses GPT-6.2 Sol at medium reasoning
 for the operator and independent workers. Retain the exact frozen Arabic and
 canonical occurrence inventory. Compare the draft independently with the Arabic
 and with qualified English and Urdu witnesses. Reuse qualified witness artifacts
