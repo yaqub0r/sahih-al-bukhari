@@ -3,7 +3,9 @@
 ## Ownership and scope
 
 This adopted repository owns the complete Sahih al-Bukhari English translation.
-Read [the current translation-only workflow](docs/translation/translation-only-v1.md)
+Start with the [complete collection handover](docs/collection-handover.md) for the
+published baseline and maintenance procedure. Read
+[the current translation-only workflow](docs/translation/translation-only-v1.md)
 and the [source decision](docs/translation/bukhari-source-decision.md) before
 source or translation changes. The original adoption and v1 stage contracts
 remain authoritative for their historical evidence and profiles. User authorization: text-only audit and independent English
@@ -40,7 +42,7 @@ retain long ī and ā. الإسناد: al-isnād, chain of transmission.
 
 ## Translation-only successor workflow
 
-Start remaining scopes with [the maintained standalone workflow and Bukhari delivery path](docs/translation/translation-only-v1.md).
+For authorized translation changes, use [the maintained standalone workflow and Bukhari delivery path](docs/translation/translation-only-v1.md).
 Use Sol 6.2 at medium reasoning for the operator and fresh independent workers.
 Preserve source order, exact Arabic, headings, repetitions, printed labels,
 uncertainty and the transmission wording in the English prose. Reuse existing
@@ -62,7 +64,10 @@ working releases repeatedly; it does not change any review state or quality gate
 ## Distribution preparation and publication
 
 Read docs/distribution-workflow.md before preparing or changing release tooling. Keep unpublished real proposals and archives private; GitHub drafts and public PRs also cross the public boundary. Use closed adopter schemas and semantic admission, deterministic archive/closure validation, exact commit and review bindings. Never dispatch publishing, invent approval, enable publication or assert a license merely because a private candidate passes. Template fixtures remain synthetic-only and unpublishable.
-Read docs/bukhari-release-candidate.md for hadith-specific projection and the pending first-release rights decision. Existing bound translation policies and private companions remain immutable.
+The [first release candidate](docs/bukhari-release-candidate.md) records the
+historical preparation path. Use the current workflow and release decision
+for the applicable scope. Keep historical bound policies and private companions
+immutable.
 
 ## Owner-authorized first public working release
 
@@ -75,10 +80,9 @@ remain private. This scoped authorization supersedes earlier preparation-only
 holds for that proposal. It never converts machine completion to human review,
 licenses third-party rights, or authorizes subsequent unapproved releases.
 
-## Owner-authorized remaining collection and successor release
+## Owner-authorized complete collection release
 
-The owner previously authorized the remaining collection and next CC BY 4.0
-working release. The translation-only successor follows the source, rights,
-review, and immutable publication boundaries in the linked workflow. Preserve
-prior release bytes and stage evidence. Use only the reviewed allowlist and
-existing protected publication process for an eligible successor.
+The [complete collection decision](docs/decisions/bukhari-complete-collection-working-8.md)
+records the approval for the issued CC BY 4.0 working release and its scope.
+Preserve prior release bytes and stage evidence. A future successor requires
+its own scoped authorization and the existing protected publication process.

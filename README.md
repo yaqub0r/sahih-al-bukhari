@@ -6,17 +6,18 @@ transcription. The edition is based on the text transcription without scan verif
 
 ## Current status
 
-Working releases cover cumulative source divisions. See
-[GitHub releases](https://github.com/yaqub0r/sahih-al-bukhari/releases) for the
-latest immutable archive and each release's exact coverage. Review status is
-available in each record's data and details. Private drafts and review evidence
-stay in the private workflow.
+The complete working release covers all 100 source divisions and is available
+in the [Sabiqah development reader](https://dev.sabiqah.org/works/sahih-al-bukhari/).
+See the [complete collection handover](docs/collection-handover.md) for the exact
+archive, verified delivery, and maintenance procedure. [GitHub releases](https://github.com/yaqub0r/sahih-al-bukhari/releases)
+retains each immutable edition. Review status is available in each record's
+data and details. Private drafts and review evidence stay in the private workflow.
 
 ## Translation policy
 
 Use [the translation-only workflow](docs/translation/translation-only-v1.md)
-for remaining scopes, from the maintained standalone translation and
-independent Arabic, English and Urdu reviews through the cumulative release.
+for authorized translation changes, from the maintained standalone translation
+and independent Arabic, English and Urdu reviews through a scoped successor.
 Preserve headings, narration chains, comments and repetitions. The
 [source decision](docs/translation/bukhari-source-decision.md) governs exact
 Arabic and rights. Existing graph-rich releases remain available under their
