@@ -1,0 +1,32 @@
+{
+  "id": "opening",
+  "entries": [
+    {
+      "id": "sample-entry-a",
+      "ordinal": 1,
+      "label": "Entry 7",
+      "number": 7,
+      "arabic": "مثال",
+      "english": "Invented example.",
+      "review": "unreviewed",
+      "disclosures": [],
+      "evidence": []
+    },
+    {
+      "id": "sample-entry-b",
+      "ordinal": 2,
+      "label": "Entry 7",
+      "number": 7,
+      "arabic": "مثال آخر",
+      "english": "Second invented example.",
+      "review": "unreviewed",
+      "disclosures": [
+        {
+          "label": "Source",
+          "text": "Illustrative disclosure."
+        }
+      ],
+      "evidence": []
+    }
+  ]
+}
