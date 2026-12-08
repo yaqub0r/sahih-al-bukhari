@@ -1,0 +1,41 @@
+{
+  "formatVersion": "1.0.0",
+  "book": "sahih-al-bukhari",
+  "edition": "example-v1",
+  "title": "Synthetic hadith-view fixture",
+  "arabicTitle": "مثال",
+  "view": "hadith",
+  "source": {
+    "repository": "yaqub0r/sahih-al-bukhari",
+    "commit": "0000000000000000000000000000000000000000",
+    "manifestSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "release": "https://example.org/editions/example-v1",
+    "releaseId": "example-v1"
+  },
+  "origin": "book-declaration",
+  "category": "Synthetic hadith fixture",
+  "introduction": "A synthetic example for reader compatibility tests.",
+  "scope": "Two invented entries in one section.",
+  "review": "Both entries are unreviewed.",
+  "sourceNote": "Synthetic example.",
+  "attribution": "Example fixture authors.",
+  "about": [
+    {
+      "id": "sources-and-rights",
+      "title": "Sources and reuse",
+      "paragraphs": [
+        "Example fixture authors. All text is invented."
+      ],
+      "items": [],
+      "links": []
+    }
+  ],
+  "sections": [
+    {
+      "id": "opening",
+      "title": "Opening",
+      "count": 2,
+      "sha256": "ba8c67abf1854d336df9e5d4ceade0cd1c3f05efcaab91fd86828ac39f1daa51"
+    }
+  ]
+}

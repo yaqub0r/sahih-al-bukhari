@@ -131,6 +131,10 @@ attached to a draft before final publication so GitHub immutability can protect
 them. Publication verifies `immutable: true`. This workflow must not be
 manually dispatched merely to test adoption.
 
+## Optional Sabiqah viewing declaration
+
+Use the [pinned viewing profile and local compatibility check](sabiqah-view.md) when preparing a book declaration for Sabiqah.
+
 ## Consumer verification and recovery
 
 Consumers pin releaseId, contractId, repositoryCommit and archive digest, reject
