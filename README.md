@@ -4,6 +4,14 @@ A complete-work project for an independently authored English translation of
 صحيح البخاري. The Arabic working base is the pinned, cleaned OpenITI JK000110
 transcription. The edition is based on the text transcription without scan verification.
 
+## Reuse
+
+The medieval Arabic text of *Sahih al-Bukhari* is in the public domain.
+The digital Arabic text comes from [OpenITI](https://github.com/OpenITI/0275AH/blob/44e1c36738a2bf5c14dafa232a6ae1891e6171cd/data/0256Bukhari/0256Bukhari.Sahih/0256Bukhari.Sahih.JK000110-ara1.completed).
+The Sahih al-Bukhari project's English translation is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+[Edition rights and provenance](docs/reuse.md)
+
 ## Current status
 
 The complete working release covers all 100 source divisions and is available
