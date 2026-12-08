@@ -25,3 +25,8 @@ This notice does not grant a software license to repository tooling. All release
 records are human-unreviewed unless their exact revision explicitly states
 otherwise. Publication is not human scholarly approval or historical isnad
 authentication.
+
+For a per-material explanation, attribution guidance, and the distinction between
+the OpenITI source notice and the project grant, see [Reusing the published
+Bukhari edition](docs/reuse.md). This clarification does not change an issued
+release or create new third-party permissions.

@@ -29,6 +29,8 @@ permission. The source decision distinguishes medieval text from modern editoria
 contributions and corpus/database rights. Our original English and project-authored structure/notes are licensed under
 [CC BY 4.0](LICENSE-CONTENT.md), permitting commercial reuse under its terms.
 This does not relicense third-party source contributions or repository software.
+See [Reusing the published edition](docs/reuse.md) for the per-material rights
+boundary and attribution guidance.
 The scoped distribution decision preserves accepted source risks and attribution;
 v1 metadata contracts remain unchanged.
 
